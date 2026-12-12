@@ -10,6 +10,7 @@ import {
   Plus,
   ChartSpline,
   ChartBar,
+  Crown,
   Users,
   Trophy,
   Handshake,
@@ -191,7 +192,7 @@ export function Roster({ people, open, Avatar }) {
     </article>
   );
 }
-function Plot({ series, rate }) {
+function Plot({ series, rate, games }) {
   const ref = useRef(null),
     [width, setWidth] = useState(560),
     [cursor, select] = useState(null);
@@ -207,9 +208,9 @@ function Plot({ series, rate }) {
       series.map((r, i) => ({
         name: r.name,
         color: colors[i],
-        points: trend(r, rate),
+        points: trend(r, rate, games),
       })),
-    [series, rate],
+    [series, rate, games],
   );
   const times = [
     ...new Set(lines.flatMap((l) => l.points.map((p) => p.time))),
@@ -232,8 +233,12 @@ function Plot({ series, rate }) {
       low = Math.min(low, p.value);
       high = Math.max(high, p.value);
     }
-  const step = rate ? 25 : Math.max(10, Math.ceil((high - low + 10) / 30) * 10);
-  const min = rate ? 0 : Math.floor((low - 5) / step) * step;
+  const step = games
+    ? Math.max(1, Math.ceil(Math.max(...series.map((r) => r.n)) / 4))
+    : rate
+      ? 25
+      : Math.max(10, Math.ceil((high - low + 10) / 30) * 10);
+  const min = games || rate ? 0 : Math.floor((low - 5) / step) * step;
   const max = rate ? 100 : min + step * 4;
   const y = (v) => bottom - ((v - min) / (max - min)) * (bottom - top);
   const format = (v) => String(v) + (rate ? "%" : "");
@@ -287,7 +292,13 @@ function Plot({ series, rate }) {
         viewBox={["0 0", width, 222].join(" ")}
         width={width}
         height="222"
-        aria-label={rate ? "Cumulative win rate over time" : "Elo over time"}
+        aria-label={
+          games
+            ? "Cumulative games played"
+            : rate
+              ? "Cumulative win rate over time"
+              : "Elo over time"
+        }
       >
         {Array.from({ length: 5 }, (_, i) => {
           const v = min + i * step;
@@ -413,7 +424,8 @@ function Compare({ people }) {
   const [position, pick] = useState(
     () => [1, 2, 0].find((i) => people.some((p) => p.ratings[i].n)) ?? 1,
   );
-  const [rate, metric] = useState(false),
+  const [measure, metric] = useState(0),
+    [scope, changeScope] = useState("All"),
     [names, choose] = useState(null),
     [popup, show] = useState(false),
     [query, search] = useState("");
@@ -425,10 +437,23 @@ function Compare({ people }) {
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
   }, []);
+  const rate = measure === 1,
+    games = measure === 2;
   const rows = people
-    .map((p) => p.ratings[position])
+    .map((p) => {
+      if (!games) return p.ratings[position];
+      if (scope === "All") return p;
+      if (scope === "Doubles")
+        return {
+          ...p.doubles,
+          times: [...p.ratings[1].times, ...p.ratings[2].times].sort(
+            (a, b) => a - b,
+          ),
+        };
+      return p.ratings[roles.indexOf(scope)];
+    })
     .filter((r) => r.n)
-    .sort((a, b) => b.elo - a.elo);
+    .sort((a, b) => (games ? b.n - a.n : b.elo - a.elo));
   const defaults = rows.slice(0, 3);
   const chosen = names
     ? names.map((n) => rows.find((p) => p.name === n)).filter(Boolean)
@@ -447,14 +472,18 @@ function Compare({ people }) {
       <div className="chart-title">
         <h2>
           <ChartSpline />
-          {rate ? "Win rate" : "Elo"} over time
+          {games
+            ? "Games played"
+            : rate
+              ? "Win rate over time"
+              : "Elo over time"}
         </h2>
         <div className="selector">
-          {["Elo", "Win rate"].map((label, i) => (
+          {["Elo", "Win rate", "Games"].map((label, i) => (
             <button
               key={label}
-              aria-pressed={rate === !!i}
-              onClick={() => metric(!!i)}
+              aria-pressed={measure === i}
+              onClick={() => metric(i)}
             >
               {label}
             </button>
@@ -462,21 +491,29 @@ function Compare({ people }) {
         </div>
       </div>
       <div className="choices">
-        <div className="role-filter">
-          {[1, 2, 0].map((i) => {
-            const Icon = [User, Shield, Swords][i];
-            return (
-              <button
-                key={i}
-                aria-pressed={position === i}
-                onClick={() => pick(i)}
-              >
-                <Icon />
-                {roles[i]}
-              </button>
-            );
-          })}
-        </div>
+        {games ? (
+          <FormatFilter
+            value={scope}
+            set={changeScope}
+            label="Games chart format"
+          />
+        ) : (
+          <div className="role-filter">
+            {[1, 2, 0].map((i) => {
+              const Icon = [User, Shield, Swords][i];
+              return (
+                <button
+                  key={i}
+                  aria-pressed={position === i}
+                  onClick={() => pick(i)}
+                >
+                  <Icon />
+                  {roles[i]}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div
           ref={root}
           className="picker"
@@ -545,7 +582,8 @@ function Compare({ people }) {
       {selected.length ? (
         <>
           <Plot
-            key={position + "-" + rate + selectedNames.join()}
+            key={position + "-" + measure + scope + selectedNames.join()}
+            games={games}
             series={selected}
             rate={rate}
           />
@@ -559,15 +597,17 @@ function Compare({ people }) {
               >
                 <i style={{ background: colors[i] }} />
                 {r.name}
-                <b>{rate ? percentage(r) : r.elo}</b>
+                <b>{games ? r.n : rate ? percentage(r) : r.elo}</b>
                 {selected.length > 1 && <X />}
               </button>
             ))}
           </div>
           <small className="help">
-            {rate
-              ? "Cumulative wins divided by games played."
-              : "Ratings after each game in this role."}{" "}
+            {games
+              ? "Running total of games played."
+              : rate
+                ? "Cumulative wins divided by games played."
+                : "Ratings after each game in this role."}{" "}
             Select a date to inspect results.
           </small>
         </>
@@ -577,12 +617,31 @@ function Compare({ people }) {
     </article>
   );
 }
+function FormatFilter({ value, set, label }) {
+  return (
+    <select
+      value={value}
+      aria-label={label}
+      onChange={(e) => set(e.target.value)}
+    >
+      {["All", "Doubles", "Defence", "Attack", "Singles"].map((s) => (
+        <option key={s} value={s}>
+          {s === "All" ? "All games" : s}
+        </option>
+      ))}
+    </select>
+  );
+}
 function BarList({ people, open }) {
   const [scope, set] = useState("All"),
     [sort, order] = useState("n");
   const rows = activity(people, scope).sort(
     (a, b) => b[sort] - a[sort] || b.n - a.n,
   );
+  const ranks = new Map();
+  rows.forEach((r, i) => {
+    if (!ranks.has(r[sort])) ranks.set(r[sort], i + 1);
+  });
   const max = sort === "rate" ? 1 : Math.max(...rows.map((p) => p.n), 1);
   return (
     <article className="bars">
@@ -591,17 +650,7 @@ function BarList({ people, open }) {
           <ChartBar />
           Games by player
         </h2>
-        <select
-          value={scope}
-          aria-label="Game type"
-          onChange={(e) => set(e.target.value)}
-        >
-          {["All", "Doubles", "Singles"].map((s) => (
-            <option key={s} value={s}>
-              {s === "All" ? "All games" : s}
-            </option>
-          ))}
-        </select>
+        <FormatFilter value={scope} set={set} label="Game type" />
       </div>
       <div className="bar-grid bar-title">
         <span>
@@ -623,7 +672,7 @@ function BarList({ people, open }) {
           Win %
         </button>
       </div>
-      <div className="bar-body">
+      <div className="bar-body" key={scope + sort}>
         {rows.map((p) => (
           <button
             key={p.name}
@@ -631,7 +680,10 @@ function BarList({ people, open }) {
             title={p.w + " wins, " + (p.n - p.w) + " losses"}
             onClick={() => open(p)}
           >
-            <span>{p.name}</span>
+            <span>
+              <span className="place">{ranks.get(p[sort])}</span>
+              {p.name}
+            </span>
             <span className="rail">
               <i
                 style={{
@@ -665,6 +717,8 @@ export function Analytics({ people, stats, teams, upset, results, open }) {
     <div className="analytics">
       <Compare people={people} />
       <BarList people={people} open={open} />
+      <Leaders people={people} open={open} />
+      <Whitewashes people={people} open={open} />
       <article className="records">
         <h2>
           <Trophy />
@@ -783,6 +837,145 @@ function Partnerships({ teams }) {
             {all ? "Show top six" : "Show all " + teams.length + " pairs"}
             {all ? <ChevronUp /> : <ChevronDown />}
           </button>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function duration(ms) {
+  const minutes = Math.floor(ms / 60000);
+  if (!ms) return "—";
+  if (!minutes) return "<1m";
+  const hours = Math.floor(minutes / 60);
+  if (hours >= 24) return Math.floor(hours / 24) + "d " + (hours % 24) + "h";
+  if (hours) return hours + "h " + (minutes % 60) + "m";
+  return minutes + "m";
+}
+function Leaders({ people, open }) {
+  const [sort, order] = useState(people.some((p) => p.doubles.n) ? 0 : 3);
+  const columns = ["Doubles", "Defence", "Attack", "Singles"];
+  const rows = people
+    .map((p) => ({
+      name: p.name,
+      totals: [p.doubles, p.ratings[1], p.ratings[2], p.ratings[0]].map(
+        (r) => r.leading,
+      ),
+    }))
+    .filter((r) => r.totals.some(Boolean))
+    .sort(
+      (a, b) => b.totals[sort] - a.totals[sort] || a.name.localeCompare(b.name),
+    );
+  return (
+    <article className="leaders">
+      <div className="chart-title">
+        <h2>
+          <Crown />
+          Time at #1
+        </h2>
+      </div>
+      <div className="leaders-row standing-head">
+        <span>Player</span>
+        {columns.map((label, i) => (
+          <button key={i} aria-pressed={i === sort} onClick={() => order(i)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="standing-list" key={sort}>
+        {rows.map((r, i) => (
+          <button key={r.name} className="leaders-row" onClick={() => open(r)}>
+            <span>{r.name}</span>
+            {r.totals.map((ms, j) => (
+              <span
+                key={j}
+                title={columns[j] + " · " + Math.floor(ms / 60000) + " min"}
+                className={
+                  ms && ms === rows[0].totals[sort] && j === sort
+                    ? "top-time"
+                    : ""
+                }
+              >
+                {duration(ms)}
+              </span>
+            ))}
+          </button>
+        ))}
+        {!rows.length && (
+          <small className="help">Time starts with the first result.</small>
+        )}
+      </div>
+      <small className="help">
+        Total time in first place, including the current run. Doubles averages
+        both role ratings. Wins break Elo ties, then tied players share first
+        place.
+      </small>
+    </article>
+  );
+}
+function Whitewashes({ people, open }) {
+  const [scope, set] = useState("All"),
+    [sort, order] = useState("whitewashWins");
+  const rows = people
+    .map((p) => {
+      const entries =
+        scope === "All"
+          ? [p]
+          : scope === "Doubles"
+            ? p.ratings.slice(1)
+            : [p.ratings[roles.indexOf(scope)]];
+      const total = (field) => entries.reduce((sum, r) => sum + r[field], 0);
+      return {
+        name: p.name,
+        n: total("n"),
+        whitewashWins: total("whitewashWins"),
+        whitewashLosses: total("whitewashLosses"),
+      };
+    })
+    .filter((p) => p.n)
+    .sort((a, b) => b[sort] - a[sort] || a.name.localeCompare(b.name));
+  const max = Math.max(
+    1,
+    ...rows.map((r) => Math.max(r.whitewashWins, r.whitewashLosses)),
+  );
+  return (
+    <article className="bars washes">
+      <div className="chart-title">
+        <h2>
+          <Shield />
+          8–0 whitewashes
+        </h2>
+        <FormatFilter value={scope} set={set} label="Whitewash format" />
+      </div>
+      <div className="wash-row standing-head">
+        <span>Player</span>
+        <button
+          aria-pressed={sort === "whitewashWins"}
+          onClick={() => order("whitewashWins")}
+        >
+          Won
+        </button>
+        <button
+          aria-pressed={sort === "whitewashLosses"}
+          onClick={() => order("whitewashLosses")}
+        >
+          Lost
+        </button>
+      </div>
+      <div className="standing-list" key={scope + sort}>
+        {rows.map((r) => (
+          <button key={r.name} className="wash-row" onClick={() => open(r)}>
+            <span>{r.name}</span>
+            {[r.whitewashWins, r.whitewashLosses].map((n, i) => (
+              <span key={i}>
+                <i style={{ width: (100 * n) / max + "%" }} />
+                {n}
+              </span>
+            ))}
+          </button>
+        ))}
+        {!rows.length && (
+          <small className="help">No games in this format yet.</small>
         )}
       </div>
     </article>

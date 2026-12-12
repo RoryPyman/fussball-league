@@ -141,3 +141,47 @@ test("profile treats the selected player as the home side across roles", () => {
   assert.equal(d.closeWins, 1);
   assert.equal(d.rival.l, 1);
 });
+test("today uses London midnight, sums all results, and ignores idle roles", () => {
+  const now = Date.parse("2026-07-12T14:00:00Z");
+  const before = Date.parse("2026-07-11T22:59:00Z"),
+    after = before + 60000;
+  const games = [
+    { ...match, played: before },
+    { ...match, played: after },
+    { ...match, played: now - 1, a: 0, b: 8 },
+  ];
+  const { people } = league(games, now);
+  const a = people[0];
+  assert.equal(a.ratings[1].today, a.ratings[1].elo - 1016);
+  assert.equal(a.ratings[2].today, null);
+  assert.equal(league(games, now + 86400000).people[0].ratings[1].today, null);
+  assert.equal(a.whitewashWins, 2);
+  assert.equal(a.whitewashLosses, 1);
+  assert.equal(a.ratings[2].whitewashWins, 0);
+});
+test("leadership time follows each table, includes current run and ties", () => {
+  const games = [
+    { ...match, played: 1000 },
+    { ...match, played: 3000, a: 7, b: 8 },
+    { ...match, players: ["B", "D"], played: 4000 },
+  ];
+  const { people } = league(games, 6000);
+  const [a, b, c, d] = people;
+  assert.equal(a.ratings[1].leading, 2000);
+  assert.equal(c.ratings[1].leading, 3000);
+  assert.equal(d.ratings[2].leading, 3000);
+  assert.equal(b.ratings[0].leading, 2000);
+  assert.equal(a.doubles.leading, 2000);
+  assert.equal(b.doubles.leading, 2000);
+  assert.equal(c.doubles.leading, 3000);
+  assert.equal(d.doubles.leading, 3000);
+  assert.equal(c.whitewashLosses, 1);
+  assert.equal(c.whitewashWins, 0);
+  assert.equal(b.whitewashWins, 2);
+  assert.deepEqual(
+    trend(b, false, true).map((p) => p.value),
+    [1, 2, 3],
+  );
+  assert.equal(activity(people, "Defence").length, 2);
+  assert.equal(activity(people, "Attack")[0].name, "B");
+});
