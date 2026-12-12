@@ -79,7 +79,7 @@ async function access(req: Request) {
 }
 export async function GET(req: Request) {
   const { user, author, ...me } = await access(req);
-  if (me.status !== "approved") return reply(me);
+  const approved = me.status === "approved";
   const members = me.admin
     ? (
         await env.DB.prepare(
@@ -87,15 +87,17 @@ export async function GET(req: Request) {
         ).all()
       ).results
     : [];
-  const roster = (
-    await env.DB.prepare(
-      "SELECT name FROM roster JOIN members USING (email) WHERE status='approved' ORDER BY name_key",
-    ).all<{ name: string }>()
-  ).results.map((r) => r.name);
+  const roster = approved
+    ? (
+        await env.DB.prepare(
+          "SELECT name FROM roster JOIN members USING (email) WHERE status='approved' ORDER BY name_key",
+        ).all<{ name: string }>()
+      ).results.map((r) => r.name)
+    : [];
   const { results } = await env.DB.prepare(
-    "SELECT id,played,players,a,b,author IN (?,?) AS mine FROM games ORDER BY played,rowid",
+    "SELECT id,played,players,a,b,? AND author IN (?,?) AS mine FROM games ORDER BY played,rowid",
   )
-    .bind(user, author)
+    .bind(+approved, user, author ?? "")
     .all();
   return reply({
     ...me,

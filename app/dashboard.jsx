@@ -218,6 +218,7 @@ function Profile({ p, matches }) {
 }
 export default function Dashboard() {
   const [data, set] = useState(null),
+    [guestView, setGuestView] = useState(false),
     [tab, go] = useState(0),
     [role, choose] = useState(1),
     [modal, open] = useState(null),
@@ -236,8 +237,8 @@ export default function Dashboard() {
       if (n === seq.current) {
         set(body);
         if (body.status !== "approved") {
-          open(null);
-          go(0);
+          open((current) => current === "log" ? null : current);
+          go((current) => current === 4 ? 0 : current);
         }
         err("");
         return body.status;
@@ -417,7 +418,8 @@ export default function Dashboard() {
     </button>
   );
   const alert = error && <p role="alert">{error}</p>;
-  if (data?.status !== "approved") {
+  const member = data?.status === "approved";
+  if (!data || (!member && !guestView)) {
     const s = data?.status;
     return (
       <main className={data?.config ? "entry multi" : "entry"}>
@@ -474,8 +476,19 @@ export default function Dashboard() {
               </p>
             )}
             {alert}
+            {s && (
+              <button
+                className="guest-link"
+                onClick={() => {
+                  show(false);
+                  setGuestView(true);
+                }}
+              >
+                Continue as a guest
+              </button>
+            )}
             <small>
-              <LockKeyhole /> Only approved members can see league data.
+              <LockKeyhole /> Approved members can play and log games.
             </small>
           </section>
         </article>
@@ -579,16 +592,31 @@ export default function Dashboard() {
               );
             })}
           </nav>
-          {action}
-          <a
-            className="logout"
-            title={"Sign out " + data.email}
-            href={data.external ? "/" : "/signout-with-chatgpt?return_to=%2F"}
-            onClick={data.external ? logout : undefined}
-            target="_top"
-          >
-            <LogOut />
-          </a>
+          {member ? (
+            action
+          ) : (
+            <button
+              className="primary"
+              onClick={() => {
+                change(0);
+                open(null);
+                setGuestView(false);
+              }}
+            >
+              {data.status === "guest" ? "Sign in" : "Membership"}
+            </button>
+          )}
+          {member && (
+            <a
+              className="logout"
+              title={"Sign out " + data.email}
+              href={data.external ? "/" : "/signout-with-chatgpt?return_to=%2F"}
+              onClick={data.external ? logout : undefined}
+              target="_top"
+            >
+              <LogOut />
+            </a>
+          )}
         </div>
       </header>
       <main className="wrap">
@@ -607,7 +635,7 @@ export default function Dashboard() {
               </button>
             )}
           </div>
-          {!data.games.length && tab !== 4 && (
+          {member && !data.games.length && tab !== 4 && (
             <button
               className="sample"
               title={demo ? "Hide sample data" : "Show sample data"}
@@ -870,7 +898,7 @@ export default function Dashboard() {
           close={() => open(null)}
         >
           {alert}
-          {modal === "log" && (
+          {member && modal === "log" && (
             <GameEntry
               roster={data.roster || []}
               Avatar={Avatar}
@@ -933,7 +961,7 @@ export default function Dashboard() {
                   </div>
                 );
               })}
-              {!demo && (data.admin || detail.mine) && (
+              {member && !demo && (data.admin || detail.mine) && (
                 <button
                   className="red wide"
                   disabled={busy}
