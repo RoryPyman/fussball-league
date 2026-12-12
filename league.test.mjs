@@ -4,7 +4,7 @@ import { league, valid, examples } from "./lib/league.mjs";
 const match = {
   id: "a".repeat(36),
   players: ["A", "B", "C", "D"],
-  a: 10,
+  a: 8,
   b: 0,
   played: 1,
 };
@@ -23,7 +23,7 @@ test("only active doubles positions change", () => {
 });
 test("upset pays more and replay is deterministic", () => {
   const win = { ...match, players: ["A", "C"] };
-  const lose = { ...win, a: 0, b: 10 };
+  const lose = { ...win, a: 0, b: 8 };
   const { people, matches } = league([match, win, lose]);
   assert.equal(matches[0].delta, 17);
   assert.equal(people[0].ratings[0].elo, 999);
@@ -87,4 +87,57 @@ test("player counts sum to the number of seats played", () => {
     data.reduce((sum, g) => sum + g.players.length, 0),
   );
   assert.equal(total("All"), total("Doubles") + total("Singles"));
+});
+import { partnerships } from "./lib/trends.mjs";
+test("singles and doubles end when either side reaches eight", () => {
+  for (const players of [["A", "B"], match.players]) {
+    for (let a = 0; a <= 10; a++) {
+      for (let b = 0; b <= 10; b++) {
+        assert.equal(
+          valid({ ...match, players, a, b }, 1),
+          (a === 8 && b < 8) || (b === 8 && a < 8),
+          `${players.length} players, ${a}–${b}`,
+        );
+      }
+    }
+  }
+});
+test("every sample game finishes at eight", () => {
+  const now = Date.now();
+  for (const game of examples(now)) {
+    assert.ok(valid({ ...game, id: match.id }, now));
+    assert.equal(Math.max(game.a, game.b), 8);
+  }
+});
+test("partnership search is directional, partial and case insensitive", () => {
+  const pairs = [
+    ["Pat", "Sam"],
+    ["Pat", "Sammy"],
+    ["Sam", "Pat"],
+    ["Jo", "Sam"],
+  ].map((names) => ({ names }));
+  assert.deepEqual(partnerships(pairs, "", " sam "), [pairs[0], pairs[3]]);
+  assert.deepEqual(partnerships(pairs, "pA", ""), pairs.slice(0, 2));
+  assert.deepEqual(partnerships(pairs, "pat", "sAM"), [pairs[0]]);
+  assert.deepEqual(partnerships(pairs, "Sam", "Jo"), []);
+});
+import { playerReport } from "./lib/player.mjs";
+test("profile treats the selected player as the home side across roles", () => {
+  const { matches } = league([
+    match,
+    { ...match, played: 2, a: 7, b: 8 },
+    { ...match, played: 3, players: ["B", "A"], a: 8, b: 7 },
+  ]);
+  const a = playerReport("a", matches);
+  assert.deepEqual(a.teammate, { name: "B", w: 1, l: 1 });
+  assert.equal(a.firstWon, false);
+  assert.equal(a.streak, 2);
+  assert.equal(a.closeLosses, 2);
+  const d = playerReport("D", matches);
+  assert.equal(d.recent[0].role, "Attack");
+  assert.equal(d.recent[0].partner, "C");
+  assert.equal(d.recent[0].x, 8);
+  assert.deepEqual(d.recent[0].rivals, ["A", "B"]);
+  assert.equal(d.closeWins, 1);
+  assert.equal(d.rival.l, 1);
 });

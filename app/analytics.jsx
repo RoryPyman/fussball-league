@@ -20,7 +20,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { roles, key } from "../lib/league.mjs";
-import { trend, activity } from "../lib/trends.mjs";
+import { trend, activity, partnerships } from "../lib/trends.mjs";
 
 const colors = ["#007c65", "#e25027", "#7450cb", "#1775bc", "#b32d73"];
 const percentage = (r) => Math.round((100 * r.w) / r.n) + "%";
@@ -655,7 +655,6 @@ function BarList({ people, open }) {
   );
 }
 export function Analytics({ people, stats, teams, upset, results, open }) {
-  const [all, expand] = useState(false);
   if (!people.length)
     return (
       <article className="blank">
@@ -689,37 +688,103 @@ export function Analytics({ people, stats, teams, upset, results, open }) {
           </>
         )}
       </article>
-      <article className="pairs">
-        <div className="pair-scroll">
-          <h2>
-            <Handshake />
-            Doubles partnerships
-          </h2>
-          <div className="duos labels">
-            <span>Defence</span>
-            <span>Attack</span>
-            <span>Wins</span>
-            <span>Win %</span>
-          </div>
-          {teams.slice(0, all ? undefined : 6).map((p, i) => (
-            <div className="duos" key={i}>
-              <span>{p.names[0]}</span>
-              <span>{p.names[1]}</span>
-              <b>
-                {p.w}/{p.n}
-              </b>
-              <span>{percentage(p)}</span>
-            </div>
-          ))}
-          {!teams.length && <p className="blank">No doubles results yet.</p>}
-          {teams.length > 6 && (
-            <button className="more" onClick={() => expand(!all)}>
-              {all ? "Show top six" : "Show all " + teams.length + " pairs"}
-              {all ? <ChevronUp /> : <ChevronDown />}
-            </button>
-          )}
-        </div>
-      </article>
+      <Partnerships teams={teams} />
     </div>
+  );
+}
+
+function Partnerships({ teams }) {
+  const [filters, setFilters] = useState(["", ""]);
+  const [all, expand] = useState(false);
+  const [defence, attack] = filters;
+  const searching = !!(key(defence) || key(attack));
+  const rows = partnerships(teams, defence, attack);
+  function setRole(i, value) {
+    setFilters(i === 0 ? [value, attack] : [defence, value]);
+  }
+  return (
+    <article className="pairs" id="partnerships">
+      <h2>
+        <Handshake />
+        Doubles partnerships{" "}
+        <small aria-live="polite">
+          {rows.length} {rows.length === 1 ? "pair" : "pairs"}
+        </small>
+        {searching && (
+          <button onClick={() => setFilters(["", ""])}>Clear</button>
+        )}
+      </h2>
+      <div className="partner-tools">
+        {["Defence", "Attack"].map((role, i) => {
+          const options = partnerships(
+            teams,
+            i === 0 ? "" : defence,
+            i === 1 ? "" : attack,
+          );
+          const names = Array.from(
+            new Set(options.map((p) => p.names[i])),
+          ).sort((a, b) => a.localeCompare(b));
+          return (
+            <label key={role}>
+              <span>
+                {i === 0 ? <Shield /> : <Swords />}
+                {role}
+              </span>
+              <input
+                type="search"
+                list={"partners-" + role}
+                placeholder={i === 0 ? "Any defender" : "Any attacker"}
+                value={filters[i]}
+                onChange={(e) => setRole(i, e.target.value)}
+                autoComplete="off"
+              />
+              <datalist id={"partners-" + role}>
+                {names.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+            </label>
+          );
+        })}
+      </div>
+      <div className="pair-scroll" key={JSON.stringify(filters)}>
+        <div className="duos labels">
+          <span>Defence</span>
+          <span>Attack</span>
+          <span>Wins</span>
+          <span>Win %</span>
+        </div>
+        {rows.slice(0, searching || all ? undefined : 6).map((p) => (
+          <div className="duos" key={JSON.stringify(p.names)}>
+            {p.names.map((name, i) => (
+              <button
+                key={i}
+                title={"Filter " + (i ? "attack" : "defence") + " by " + name}
+                onClick={() => setRole(i, name)}
+              >
+                {name}
+              </button>
+            ))}
+            <b>
+              {p.w}/{p.n}
+            </b>
+            <span>{percentage(p)}</span>
+          </div>
+        ))}
+        {!rows.length && (
+          <p className="blank">
+            {teams.length
+              ? "No games found with those players in these roles."
+              : "No doubles results yet."}
+          </p>
+        )}
+        {!searching && teams.length > 6 && (
+          <button className="more" onClick={() => expand(!all)}>
+            {all ? "Show top six" : "Show all " + teams.length + " pairs"}
+            {all ? <ChevronUp /> : <ChevronDown />}
+          </button>
+        )}
+      </div>
+    </article>
   );
 }
