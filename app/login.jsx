@@ -51,10 +51,11 @@ const errors = {
   "auth/popup-blocked": "Allow pop-ups to sign in with Google.",
   "auth/too-many-requests": "Please wait a few minutes before trying again.",
   "auth/network-request-failed": "Check your connection and try again.",
-  "auth/weak-password": "Choose a stronger password.",
+  "auth/weak-password": "Use a password with at least 15 characters.",
+  "auth/password-does-not-meet-requirements": "Use a password with at least 15 characters.",
   "auth/email-already-in-use": "Try signing in or resetting your password.",
   "auth/invalid-email": "Check your email address.",
-  "auth/invalid-credential": "Check your email and password, or use Google.",
+  "auth/invalid-credential": "Check your email and password.",
 };
 export function Login({ config, refresh }) {
   const [mode, change] = useState("login"),
@@ -85,7 +86,7 @@ export function Login({ config, refresh }) {
         }
       })
       .catch(() =>
-        tell("Email and Google sign-in are unavailable. Try ChatGPT."),
+        tell("Email sign-in is unavailable. Try ChatGPT."),
       );
     return () => {
       mounted = false;
@@ -202,8 +203,8 @@ export function Login({ config, refresh }) {
                   type="password"
                   autoComplete={signup ? "new-password" : "current-password"}
                   required
-                  minLength={signup ? 8 : 1}
-                  placeholder={signup ? "At least 8 characters" : ""}
+                  minLength={signup ? 15 : 1}
+                  placeholder={signup ? "At least 15 characters" : ""}
                   value={password}
                   onChange={(e) => secret(e.target.value)}
                 />
@@ -242,13 +243,15 @@ export function Login({ config, refresh }) {
       {!verify && (
         <>
           <span>or</span>
-          <button
-            className="provider"
-            disabled={!active || busy}
-            onClick={() => run("google")}
-          >
-            Sign in with Google
-          </button>
+          {config.googleSignIn && (
+            <button
+              className="provider"
+              disabled={!active || busy}
+              onClick={() => run("google")}
+            >
+              Sign in with Google
+            </button>
+          )}
           {chat}
         </>
       )}
