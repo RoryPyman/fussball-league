@@ -1,0 +1,23 @@
+﻿# Fußball League
+
+Private table football standings with a public sign-in page. Built with React, Vinext, Cloudflare Workers and D1 on OpenAI Sites.
+
+## Running locally
+
+Use Node 22.15+ and npm. Run `npm ci` and `npm run build`. Apply each SQL file in drizzle in ascending order using the following command, replacing the path for each file.
+
+```
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_games.sql
+```
+
+For a loopback-only preview put LOCAL_PREVIEW=true and ADMIN_EMAIL=owner@example.test on separate lines in .dev.vars. Run `npm run dev`. Run `node --test league.test.mjs` for rating tests.
+
+## Deployment
+
+Use OpenAI Sites with a fresh project ID in .openai/hosting.json, D1 binding DB, ADMIN_EMAIL set to the owner's ChatGPT email and optionally INVITED_EMAIL for a pre-approved address. Never set LOCAL_PREVIEW in production. Requires the Sites identity gateway which supplies trusted visitor identity. Do not expose the Worker directly. GitHub hosts the source only.
+
+## League rules
+
+Sign in, request access and revisit the same URL after approval. Admins manage requests and can remove members. Players are display names, independent of accounts. Use unique, consistent nicknames. Every approved member can log a match and delete their own results. Admins can delete any result. Correct errors by deleting and re-entering with the original time.
+
+The sample league only appears when there are no results. Rankings replay chronologically, breaking time ties by insertion order. Singles, defence and attack each start at 1000. Doubles use the arithmetic mean of the active ratings. With winner probability P from the standard 400-point logistic formula, each winner gains max(1, round(32 × (1 − P))) and each loser loses the same amount. No draws. Score margins count towards goal statistics only. Partnerships are ordered defence then attack.

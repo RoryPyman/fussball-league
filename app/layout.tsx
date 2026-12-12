@@ -1,0 +1,14 @@
+﻿import "./globals.css";
+export const metadata = {
+  title: "Fußball League",
+  description:
+    "The office table football league. Record games, compare Elo ratings and explore player form.",
+  icons: { icon: "/favicon.svg" },
+};
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
