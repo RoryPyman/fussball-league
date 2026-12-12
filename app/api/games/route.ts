@@ -27,7 +27,13 @@ async function access(req: Request) {
   const appId = env.FIREBASE_APP_ID;
   const config =
     projectId && apiKey && appId
-      ? { projectId, apiKey, appId, authDomain: projectId + ".firebaseapp.com" }
+      ? {
+          projectId,
+          apiKey,
+          appId,
+          authDomain: projectId + ".firebaseapp.com",
+          googleSignIn: env.FIREBASE_GOOGLE_SIGN_IN === "true",
+        }
       : undefined;
   let external = false;
   if (!user || !email) {

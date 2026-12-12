@@ -6,6 +6,7 @@
     FIREBASE_PROJECT_ID?: string;
     FIREBASE_API_KEY?: string;
     FIREBASE_APP_ID?: string;
+    FIREBASE_GOOGLE_SIGN_IN?: string;
     LOCAL_PREVIEW?: string;
   }
 }
