@@ -391,7 +391,6 @@ tbody tr:first-child {
   background: var(--wash);
 }
 tbody tr:hover,
-.player:hover,
 .match:hover {
   background: #f1f2e7;
   filter: none;
@@ -473,8 +472,7 @@ em svg {
   color: var(--jade);
   font-size: 0.87rem;
 }
-.heading svg,
-.cards section svg {
+.heading svg {
   color: var(--jade);
   width: 21px;
   height: 21px;
@@ -552,49 +550,12 @@ small svg {
 }
 .blank,
 section,
-.filters,
-.player {
+.filters {
   padding: 20px;
 }
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-  gap: 16px;
-}
-.cards h2 {
-  font-size: 2rem;
-  letter-spacing: -0.05em;
-  color: var(--jade);
-  margin: 7px 0;
-}
-.cards article:nth-child(even) h2 {
-  color: var(--red);
-}
-.player {
-  width: 100%;
-  text-align: left;
-  justify-content: start;
-  overflow-wrap: anywhere;
-  gap: 12px;
-}
-.player .avatar {
-  width: 40px;
-  height: 40px;
-  font-size: 0.9rem;
-}
-.player > svg {
-  margin-left: auto;
-}
-.player small,
 .line small {
   margin-top: 4px;
   font-weight: 500;
-}
-.extra {
-  margin-top: 20px;
-}
-.extra > p {
-  padding: 0 18px;
 }
 .row {
   justify-content: space-between;

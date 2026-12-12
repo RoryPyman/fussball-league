@@ -20,11 +20,11 @@ import {
   Handshake,
   Activity,
   LockKeyhole,
-  ChevronRight,
   LogOut,
 } from "lucide-react";
 import { roles, league, examples, key, valid } from "../lib/league.mjs";
 
+import { Roster, Analytics } from "./analytics";
 const tabs = ["Rankings", "Games", "Players", "Stats", "Admin"];
 const icons = [Medal, History, Users, ChartNoAxesCombined, ShieldCheck];
 const pct = (p) => (p.n ? Math.round((100 * p.w) / p.n) + "%" : "–");
@@ -708,71 +708,17 @@ export default function Dashboard() {
             {results(games)}
           </article>
         )}
-        {tab === 2 && (
-          <div className="cards">
-            {people.map((p) => (
-              <article key={p.name}>
-                <button className="player" onClick={() => open(p)}>
-                  <Avatar name={p.name} />
-                  <div>
-                    {p.name}
-                    <small>
-                      {p.n} games · {pct(p)} wins
-                    </small>
-                  </div>
-                  <ChevronRight />
-                </button>
-              </article>
-            ))}
-            {!people.length && <p>Add players by logging a game.</p>}
-          </div>
-        )}
+
+        {tab === 2 && <Roster people={people} open={open} Avatar={Avatar} />}
         {tab === 3 && (
-          <>
-            <div className="cards">
-              {stats.map(([Icon, title, p, get]) => (
-                <article key={title}>
-                  <section>
-                    <small>
-                      <Icon />
-                      {title}
-                    </small>
-                    <h2>{p ? get(p) : "–"}</h2>
-                    {p?.name || "No results yet"}
-                  </section>
-                </article>
-              ))}
-            </div>
-            {upset && (
-              <article className="extra">
-                <div className="heading">
-                  <Activity />
-                  <h2>Biggest surprise</h2>
-                </div>
-                <p>
-                  The winners had a {Math.round(upset.upset * 100)}% pre-game
-                  chance.
-                </p>
-                {results([upset])}
-              </article>
-            )}
-            <article className="extra">
-              <section>
-                <h2>Doubles partnerships</h2>
-                <p>Defender first, attacker second. Ranked by wins.</p>
-                {pairs
-                  .sort((a, b) => b.w - a.w)
-                  .map((p) => (
-                    <div className="row line" key={p.name}>
-                      <b>{p.name}</b>
-                      <small>
-                        {p.w} / {p.n} wins · {pct(p)}
-                      </small>
-                    </div>
-                  ))}
-              </section>
-            </article>
-          </>
+          <Analytics
+            people={people}
+            stats={stats}
+            teams={teams}
+            upset={upset}
+            results={results}
+            open={open}
+          />
         )}
         {tab === 4 && data.admin && (
           <article>
