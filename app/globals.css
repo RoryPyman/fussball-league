@@ -1301,3 +1301,102 @@ p {
     margin-top: 8px;
   }
 }
+.multi .poster > img {
+  height: 88px;
+  object-fit: cover;
+  object-position: 50% 28%;
+}
+.multi .poster {
+  padding-top: 15px;
+}
+.multi section {
+  padding-block: 16px;
+}
+.multi section > p {
+  font-size: 0.89rem;
+  margin: 4px 0 12px;
+}
+.login {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 17px;
+  font-size: 0.86rem;
+}
+.login label {
+  display: grid;
+  gap: 4px;
+  font-weight: 700;
+  margin-bottom: 9px;
+}
+.login input {
+  font-size: 1rem;
+  font-weight: 400;
+  border: 1px solid #b8c8c2;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: #fbfcf8;
+  min-width: 0;
+  width: 100%;
+}
+.login input:focus {
+  outline: 2px solid var(--jade);
+}
+.login .primary,
+.login .provider {
+  width: 100%;
+  margin: 0;
+  padding: 10px;
+  font-size: 0.95rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.login .provider {
+  border: 1px solid #ccd7d1;
+  border-radius: 10px;
+  font-weight: 700;
+  background: white;
+}
+.login .provider:hover {
+  background: var(--paper);
+  border-color: var(--jade);
+}
+.login > div {
+  display: flex;
+  justify-content: space-between;
+}
+.login > div button {
+  padding: 3px 0;
+  color: var(--jade);
+  font-weight: 700;
+  background: none;
+  border: 0;
+}
+.login > div button:hover {
+  text-decoration: underline;
+}
+.login > span,
+.login strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--dim);
+}
+.login > span:before,
+.login > span:after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.login [role="status"] {
+  margin: 0;
+  background: var(--paper);
+  padding: 9px;
+  border-radius: 8px;
+}
+.login button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}

@@ -1,4 +1,5 @@
 ﻿"use client";
+import { Login, leagueFetch, logout } from "./login";
 import { useState, useEffect, useMemo, useRef } from "react";
 import {
   Medal,
@@ -229,7 +230,7 @@ export default function Dashboard() {
   async function refresh() {
     const n = ++seq.current;
     try {
-      const res = await fetch("/api/games", { cache: "no-store" });
+      const res = await leagueFetch({ cache: "no-store" });
       if (!res.ok) throw Error();
       const body = await res.json();
       if (n === seq.current) {
@@ -239,6 +240,7 @@ export default function Dashboard() {
           go(0);
         }
         err("");
+        return body.status;
       }
     } catch {
       if (n === seq.current)
@@ -258,7 +260,7 @@ export default function Dashboard() {
     spin(true);
     err("");
     try {
-      const r = await fetch("/api/games", {
+      const r = await leagueFetch({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -418,7 +420,7 @@ export default function Dashboard() {
   if (data?.status !== "approved") {
     const s = data?.status;
     return (
-      <main className="entry">
+      <main className={data?.config ? "entry multi" : "entry"}>
         <article>
           <div className="poster">
             {brand}
@@ -432,7 +434,9 @@ export default function Dashboard() {
                   ? "Request sent"
                   : s === "declined"
                     ? "Access restricted"
-                    : "Join the league"}
+                    : s === "guest" && data.config
+                      ? "Sign in"
+                      : "Join the league"}
             </h1>
             <p>
               {!s
@@ -441,17 +445,11 @@ export default function Dashboard() {
                   ? "Your request is waiting for admin approval. Come back here to check your access."
                   : s === "declined"
                     ? "Contact the league admin to review your access."
-                    : "Pair up, log your games and chase the top spot in attack or defence."}
+                    : s === "guest" && data.config
+                      ? "Use the email linked to your league membership."
+                      : "Pair up, log your games and chase the top spot in attack or defence."}
             </p>
-            {s === "guest" && (
-              <a
-                className="primary"
-                target="_top"
-                href="/signin-with-chatgpt?return_to=%2F"
-              >
-                Sign in with ChatGPT
-              </a>
-            )}
+            {s === "guest" && <Login config={data.config} refresh={refresh} />}
             {s === "new" && (
               <button
                 className="primary"
@@ -464,7 +462,13 @@ export default function Dashboard() {
             {data?.email && (
               <p>
                 {data.email} ·{" "}
-                <a href="/signout-with-chatgpt?return_to=%2F" target="_top">
+                <a
+                  href={
+                    data.external ? "/" : "/signout-with-chatgpt?return_to=%2F"
+                  }
+                  onClick={data.external ? logout : undefined}
+                  target="_top"
+                >
                   Sign out
                 </a>
               </p>
@@ -579,7 +583,8 @@ export default function Dashboard() {
           <a
             className="logout"
             title={"Sign out " + data.email}
-            href="/signout-with-chatgpt?return_to=%2F"
+            href={data.external ? "/" : "/signout-with-chatgpt?return_to=%2F"}
+            onClick={data.external ? logout : undefined}
             target="_top"
           >
             <LogOut />
