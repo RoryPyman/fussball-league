@@ -412,10 +412,9 @@
 }
 .player-row {
   display: grid;
-  grid-template-columns: minmax(
-      130px,
-      1.65fr
-    ) 0.62fr 0.64fr 1fr 1.1fr 1.1fr 1.1fr 1fr 1.08fr 16px;
+  grid-template-columns:
+    minmax(130px, 1.65fr)
+    0.62fr 0.64fr 1fr 1.1fr 1.1fr 1.1fr 1fr 1.08fr 16px;
   align-items: center;
   gap: 9px;
   width: 100%;
@@ -705,23 +704,83 @@
   }
 }
 
+.pairs h2 small {
+  margin-left: auto;
+  font-weight: 550;
+  letter-spacing: 0;
+}
+.pairs h2 button {
+  font-size: 0.82rem;
+  color: var(--jade);
+}
+.partner-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 10px 16px;
+}
+.partner-tools label {
+  margin: 0;
+}
+.partner-tools span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--jade);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.partner-tools label + label span {
+  color: var(--red);
+}
+.partner-tools svg {
+  width: 15px;
+  height: 15px;
+}
+.partner-tools input {
+  font-size: 0.87rem;
+  padding: 7px 9px;
+}
 .pair-scroll {
-  max-height: 420px;
+  max-height: 327px;
   overflow: auto;
   scrollbar-width: thin;
 }
-.pair-scroll h2 {
+.pair-scroll .labels {
   position: sticky;
   top: 0;
-  background: #fffefa;
 }
-.pair-scroll h2 {
-  padding: 15px 16px;
-  border-bottom: 1px solid var(--line);
+.pair-scroll .duos button {
+  justify-content: start;
+  text-align: left;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  font-weight: 620;
+}
+.pair-scroll .duos button:hover {
+  color: var(--jade);
 }
 .pair-scroll .more {
   position: sticky;
   bottom: 0;
   background: #fffefa;
   border-top: 1px solid var(--line);
+}
+@container (max-width:410px) {
+  .partner-tools {
+    padding: 9px 10px;
+    gap: 7px;
+  }
+  .partner-tools input {
+    font-size: 0.81rem;
+    padding: 7px 5px;
+  }
+  .pairs h2 {
+    flex-wrap: wrap;
+    font-size: 1rem;
+    padding-inline: 10px;
+  }
+  .pairs h2 small {
+    font-size: 0.77rem;
+  }
 }

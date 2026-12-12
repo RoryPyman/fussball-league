@@ -22,9 +22,18 @@ import {
   LockKeyhole,
   LogOut,
 } from "lucide-react";
-import { roles, league, examples, key, valid } from "../lib/league.mjs";
+import {
+  roles,
+  league,
+  examples,
+  key,
+  valid,
+  validScore,
+  WIN_SCORE,
+} from "../lib/league.mjs";
 
 import { Roster, Analytics } from "./analytics";
+import { playerReport } from "../lib/player.mjs";
 const tabs = ["Rankings", "Games", "Players", "Stats", "Admin"];
 const icons = [Medal, History, Users, ChartNoAxesCombined, ShieldCheck];
 const pct = (p) => (p.n ? Math.round((100 * p.w) / p.n) + "%" : "–");
@@ -52,7 +61,7 @@ function Avatar({ name }) {
     </span>
   );
 }
-function Modal({ title, close, children }) {
+function Modal({ title, close, children, player }) {
   const ref = useRef();
   useEffect(() => {
     const el = ref.current;
@@ -62,6 +71,8 @@ function Modal({ title, close, children }) {
   return (
     <dialog
       ref={ref}
+      aria-label={title}
+      className={player ? "player-sheet" : undefined}
       onCancel={close}
       onClick={(e) => {
         if (e.target === ref.current) close();
@@ -69,7 +80,24 @@ function Modal({ title, close, children }) {
     >
       <section>
         <div className="row">
-          <h2>{title}</h2>
+          {player ? (
+            <div className="identity">
+              <Avatar name={player.name} />
+              <div>
+                <h2>{title}</h2>
+                <small>
+                  Debut{" "}
+                  {new Date(player.times[0]).toLocaleDateString("en-GB", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </small>
+              </div>
+            </div>
+          ) : (
+            <h2>{title}</h2>
+          )}
           <button onClick={close} aria-label="Close">
             <X />
           </button>
@@ -93,10 +121,12 @@ function Log({ people, save, busy }) {
       b: +data.get("b"),
       played: new Date(data.get("played")).getTime(),
     };
-    if (!valid(g, Date.now()))
+    if (!validScore(g.a, g.b))
       return warn(
-        "Enter distinct player names, a past or current time and a winning score. Draws aren’t supported.",
+        `The winner must have ${WIN_SCORE} goals and the loser 0–${WIN_SCORE - 1}.`,
       );
+    if (!valid(g, Date.now()))
+      return warn("Enter distinct player names and a past or current time.");
     warn("");
     save(g);
   }
@@ -119,7 +149,10 @@ function Log({ people, save, busy }) {
           <option key={p.name}>{p.name}</option>
         ))}
       </datalist>
-      <p>Choose a player or enter a new name.</p>
+      <p>
+        <strong>First to {WIN_SCORE} wins.</strong> Choose a player or enter a
+        new name.
+      </p>
       <div className="teams" key={String(dbl)}>
         {["a", "b"].map((t, i) => (
           <div key={t}>
@@ -144,7 +177,7 @@ function Log({ people, save, busy }) {
               <input
                 type="number"
                 min="0"
-                max="99"
+                max={WIN_SCORE}
                 name={t}
                 required
                 placeholder="0"
@@ -171,59 +204,110 @@ function Log({ people, save, busy }) {
     </form>
   );
 }
+
 function Profile({ p, matches }) {
+  const { recent, teammate, rival, streak, firstWon, closeWins, closeLosses } =
+    playerReport(p.name, matches);
+  const defence = p.ratings[1].n,
+    attack = p.ratings[2].n,
+    doubles = attack + defence;
+  const share = doubles ? Math.round((100 * defence) / doubles) : 0;
   return (
-    <>
-      <p>
-        {p.w} wins · {p.n - p.w} losses · {pct(p)} win rate · {p.clean} clean
-        sheets
-      </p>
-      {[1, 2, 0].map((i) => {
-        const r = p.ratings[i];
-        const low = Math.min(...r.history) - 5,
-          high = Math.max(...r.history) + 5;
-        return (
-          <div className="profile" key={i}>
-            <div className="row">
-              <b>{roles[i]}</b>
-              <strong>{r.n ? r.elo + " Elo" : "Unranked"}</strong>
-            </div>
-            {r.n > 0 && (
-              <>
-                <svg
-                  width="100%"
-                  height="54"
-                  viewBox="0 0 300 54"
-                  preserveAspectRatio="none"
-                  aria-label="Elo history"
-                >
-                  <polyline
-                    fill="none"
-                    stroke={i === 2 ? "#d44124" : "#00816a"}
-                    strokeWidth="2"
-                    points={r.history
-                      .map((y, j) =>
-                        [
-                          (j * 300) / r.n,
-                          52 - (50 * (y - low)) / (high - low),
-                        ].join(","),
-                      )
-                      .join(" ")}
-                  />
-                </svg>
-                <small>
-                  {r.n} played · {pct(r)} wins · Peak {r.peak} · Best streak{" "}
-                  {r.best}
-                </small>
-              </>
-            )}
+    <div className="personal">
+      <div className="personal-strip">
+        <div>
+          <small>Current run</small>
+          <b className={firstWon ? "green" : "red"}>
+            {streak}{" "}
+            {firstWon
+              ? streak === 1
+                ? "win"
+                : "wins"
+              : streak === 1
+                ? "loss"
+                : "losses"}
+          </b>
+        </div>
+        <div>
+          <small>One-goal games</small>
+          <b>
+            {closeWins}W · {closeLosses}L
+          </b>
+        </div>
+        <div>
+          <small>Goals for / against</small>
+          <b>
+            {p.gf} / {p.ga}
+          </b>
+        </div>
+      </div>
+      {doubles > 0 && (
+        <div className="split">
+          <div>
+            <span>
+              <Shield />
+              Defence <b>{share}%</b>
+            </span>
+            <span>
+              <Swords />
+              Attack <b>{100 - share}%</b>
+            </span>
           </div>
-        );
-      })}
-      <p>
-        Team goals for {p.gf} · Against {p.ga} · Difference {p.gf - p.ga}
-      </p>
-    </>
+          <div className="ratio">
+            <i style={{ width: share + "%" }} />
+          </div>
+        </div>
+      )}
+      {(teammate || rival) && (
+        <div className="connections">
+          {[
+            [teammate, "Most frequent partner", Handshake],
+            [rival, "Most losses against", Swords],
+          ].map(
+            ([person, label, Icon]) =>
+              person && (
+                <div key={label}>
+                  <small>
+                    <Icon />
+                    {label}
+                  </small>
+                  <b>{person.name}</b>
+                  <small>
+                    {person.w}W · {person.l}L
+                  </small>
+                </div>
+              ),
+          )}
+        </div>
+      )}
+      <h3>Recent games</h3>
+      {recent.map((g) => (
+        <div key={g.id} className="personal-game">
+          <strong className={g.x > g.y ? "W" : "L"}>
+            {g.x}–{g.y}
+          </strong>
+          <div>
+            <b>vs {g.rivals.join(" & ")}</b>
+            <small>
+              {g.role}
+              {g.partner ? " with " + g.partner : ""}
+            </small>
+          </div>
+          <div>
+            <b className={g.delta > 0 ? "green" : "red"}>
+              {g.delta > 0 ? "+" : ""}
+              {g.delta} Elo
+            </b>
+            <small>
+              {new Date(g.played).toLocaleDateString("en-GB", {
+                month: "short",
+                day: "numeric",
+              })}
+            </small>
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 export default function Dashboard() {
@@ -665,7 +749,18 @@ export default function Dashboard() {
                   <div className="heading">
                     <Handshake />
                     <h2>Top partnerships</h2>
-                    <button onClick={() => change(3)}>View stats</button>
+                    <button
+                      onClick={() => {
+                        change(3);
+                        requestAnimationFrame(() =>
+                          document
+                            .getElementById("partnerships")
+                            ?.scrollIntoView({ block: "center" }),
+                        );
+                      }}
+                    >
+                      Find a pair
+                    </button>
                   </div>
                   <div className="duos labels">
                     <span>Defence</span>
@@ -802,6 +897,7 @@ export default function Dashboard() {
       </main>
       {modal && (
         <Modal
+          player={profile}
           title={
             modal === "log"
               ? "Log game"
@@ -833,7 +929,7 @@ export default function Dashboard() {
               </p>
             </>
           )}
-          {profile && <Profile p={profile} />}
+          {profile && <Profile p={profile} matches={matches} />}
           {detail && (
             <>
               <p>

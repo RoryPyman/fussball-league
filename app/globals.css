@@ -561,18 +561,13 @@ section,
   justify-content: space-between;
   flex-wrap: wrap;
 }
-.profile,
 .line {
   padding: 10px 0;
   border-top: 1px solid var(--line);
   margin-top: 8px;
   overflow-wrap: anywhere;
 }
-.profile svg {
-  width: 100%;
-  height: 48px;
-  margin: 8px 0;
-}
+
 h3 {
   margin-top: 20px;
 }
@@ -1112,5 +1107,211 @@ p {
   .positions button {
     justify-content: center;
     padding: 0;
+  }
+}
+
+.player-sheet {
+  width: min(535px, 95%);
+  scrollbar-width: thin;
+}
+.player-sheet section {
+  padding: 0;
+}
+.player-sheet section > .row {
+  padding: 18px 20px;
+  color: #fffefa;
+  background:
+    repeating-linear-gradient(118deg, transparent 0 17px, #ffffff0a 17px 29px),
+    var(--ink);
+  flex-wrap: nowrap;
+}
+.identity,
+.split > div,
+.split span,
+.personal-game {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.identity {
+  gap: 13px;
+  overflow-wrap: anywhere;
+}
+.identity .avatar {
+  height: 48px;
+  width: 48px;
+  background: var(--lime);
+  color: var(--ink);
+  font: italic 700 1.5rem var(--head);
+}
+.identity h2 {
+  font-size: 1.55rem;
+  line-height: 1.14;
+}
+.identity small {
+  color: #cbded5;
+  margin-top: 3px;
+}
+.player-sheet .row button {
+  background: #ffffff1f;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+.personal {
+  padding: 0 20px 10px;
+}
+.personal-strip,
+.connections {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+}
+.personal-strip > div {
+  flex: 1;
+}
+.personal-strip > div:last-child {
+  flex: 1.24;
+}
+.personal-strip > div + div,
+.connections > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 14px;
+}
+.personal small {
+  font-size: 0.8rem;
+  gap: 5px;
+}
+.personal-strip b,
+.connections b {
+  display: block;
+  letter-spacing: -0.025em;
+  margin-top: 2px;
+}
+.split {
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.split > div {
+  justify-content: space-between;
+}
+.split span {
+  gap: 5px;
+  font-weight: 640;
+  color: var(--jade);
+  font-size: 0.88rem;
+}
+.split span + span {
+  color: var(--red);
+}
+.split .ratio {
+  height: 7px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #e96640;
+  margin-top: 8px;
+}
+.ratio i {
+  height: 100%;
+  background: var(--jade);
+}
+.connections > div {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.connections b {
+  font-size: 1.04rem;
+}
+.personal h3 {
+  font-size: 1rem;
+  margin: 13px 0 1px;
+  letter-spacing: -0.03em;
+}
+.personal-game {
+  padding: 8px 0;
+  line-height: 1.35;
+  font-size: 0.9rem;
+}
+.personal-game + .personal-game {
+  border-top: 1px solid #e9ebe5;
+}
+.personal-game strong {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 32px;
+  border-radius: 6px;
+  font-size: 0.98rem;
+}
+.personal-game div {
+  overflow-wrap: anywhere;
+}
+.personal-game div:last-child {
+  margin-left: auto;
+  flex: none;
+  text-align: right;
+  font-size: 0.84rem;
+}
+.personal-game small {
+  margin-top: 2px;
+  display: block;
+}
+@media (max-width: 520px) {
+  .personal {
+    padding: 0 12px 7px;
+  }
+  .personal-strip,
+  .connections {
+    padding: 11px 0;
+  }
+  .personal-strip > div + div,
+  .connections > div + div {
+    padding-left: 7px;
+  }
+  .personal-strip b,
+  .connections b {
+    font-size: 0.86rem;
+  }
+  .personal-strip > div:last-child {
+    flex: 1;
+  }
+  .personal small {
+    font-size: 0.74rem;
+  }
+  .personal small svg {
+    display: none;
+  }
+  .personal-game {
+    font-size: 0.81rem;
+    gap: 7px;
+  }
+  .personal-game strong {
+    width: 40px;
+    height: 30px;
+    font-size: 0.9rem;
+  }
+  .personal-game div:last-child {
+    font-size: 0.77rem;
+  }
+  .player-sheet section > .row {
+    padding: 14px;
+  }
+}
+@media (max-height: 670px) {
+  .player-sheet section > .row {
+    padding-block: 10px;
+  }
+  .personal-strip,
+  .connections,
+  .split {
+    padding-block: 9px;
+  }
+  .personal-game {
+    padding-block: 5px;
+  }
+  .personal h3 {
+    margin-top: 8px;
   }
 }
