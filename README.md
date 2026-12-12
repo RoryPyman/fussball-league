@@ -1,6 +1,6 @@
 ﻿# Fußball League
 
-Private table football standings with a public sign-in page. Built with React, Vinext, Cloudflare Workers and D1 on OpenAI Sites.
+Public table football standings with members-only game entry. Built with React, Vinext, Cloudflare Workers and D1 on OpenAI Sites.
 
 ## Running locally
 
@@ -18,7 +18,7 @@ Use OpenAI Sites with a fresh project ID in .openai/hosting.json, D1 binding DB,
 
 ## Optional sign-in methods
 
-ChatGPT sign-in works independently. For email/password sign-in, register a Firebase web app, enable the Email/Password provider and require a 15-character minimum password in Firebase Authentication. Set FIREBASE_PROJECT_ID, FIREBASE_APP_ID and FIREBASE_API_KEY from the public web app configuration in the Sites environment. These values are delivered to browsers. Never use a service account key here. Leave all three unset for ChatGPT only. To offer Google sign-in, enable the Google provider, add the live site hostname to Firebase Authorized domains and set FIREBASE_GOOGLE_SIGN_IN to `true`.
+ChatGPT sign-in works independently. For email/password sign-in, register a Firebase web app, enable the Email/Password provider and require an 8-character minimum password in Firebase Authentication. Set FIREBASE_PROJECT_ID, FIREBASE_APP_ID and FIREBASE_API_KEY from the public web app configuration in the Sites environment. These values are delivered to browsers. Never use a service account key here. Leave all three unset for ChatGPT only. To offer Google sign-in, enable the Google provider, add the live site hostname to Firebase Authorized domains and set FIREBASE_GOOGLE_SIGN_IN to `true`.
 
 Membership and admin rights follow the verified email address. New addresses still require approval. New games use a shared author identifier across sign-in methods. For older games, use the original ChatGPT account or ask an admin to delete the result. Run `node --test identity.test.mjs league.test.mjs` for the local checks.
 
