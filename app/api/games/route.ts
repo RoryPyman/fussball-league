@@ -1,11 +1,16 @@
 ﻿import { env } from "cloudflare:workers";
-import { valid } from "../../../lib/league.mjs";
+import { valid, key } from "../../../lib/league.mjs";
 export const dynamic = "force-dynamic";
 const reply = (data: unknown, status = 200) =>
   Response.json(data, {
     status,
     headers: { "Cache-Control": "private, no-store" },
   });
+const clean = (s: unknown) =>
+  typeof s === "string" ? s.trim().replace(/\s+/g, " ") : "";
+const usable = (name: string) =>
+  !!name && name.length <= 32 && !name.includes("@");
+
 async function access(req: Request) {
   const preview =
     env.LOCAL_PREVIEW === "true" &&
@@ -20,12 +25,17 @@ async function access(req: Request) {
     return { status: "guest", admin: false, email: "", user: "" };
   const admin = email === env.ADMIN_EMAIL?.toLowerCase();
   const invited = env.INVITED_EMAIL?.toLowerCase();
-  if (invited && (admin || email === invited))
-    await env.DB.prepare(
-      "INSERT OR IGNORE INTO members VALUES (?,'approved',?)",
-    )
-      .bind(invited, Date.now())
-      .run();
+  for (const addr of [
+    admin ? email : null,
+    invited && (admin || email === invited) ? invited : null,
+  ]) {
+    if (addr)
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO members VALUES (?,'approved',?)",
+      )
+        .bind(addr, Date.now())
+        .run();
+  }
   const status = admin
     ? "approved"
     : (await env.DB.prepare("SELECT status FROM members WHERE email=?")
@@ -39,10 +49,15 @@ export async function GET(req: Request) {
   const members = me.admin
     ? (
         await env.DB.prepare(
-          "SELECT * FROM members ORDER BY updated DESC",
+          "SELECT m.email,m.status,m.updated,r.name FROM members m LEFT JOIN roster r ON m.email=r.email ORDER BY m.updated DESC",
         ).all()
       ).results
     : [];
+  const roster = (
+    await env.DB.prepare(
+      "SELECT name FROM roster JOIN members USING (email) WHERE status='approved' ORDER BY name_key",
+    ).all<{ name: string }>()
+  ).results.map((r) => r.name);
   const { results } = await env.DB.prepare(
     "SELECT id,played,players,a,b,author=? AS mine FROM games ORDER BY played,rowid",
   )
@@ -51,6 +66,7 @@ export async function GET(req: Request) {
   return reply({
     ...me,
     members,
+    roster,
     games: results.map((g) => ({
       ...g,
       players: JSON.parse(String(g.players)),
@@ -75,12 +91,43 @@ export async function POST(req: Request) {
     if (
       !admin ||
       typeof g.email !== "string" ||
+      g.email === email ||
       !["approved", "declined"].includes(g.status)
     )
       return reply({}, 403);
     await env.DB.prepare("UPDATE members SET status=?,updated=? WHERE email=?")
       .bind(g.status, Date.now(), g.email)
       .run();
+    return reply({});
+  }
+  if (g.action === "name") {
+    if (!admin || typeof g.email !== "string") return reply({}, 403);
+    const name = clean(g.name);
+    if (!usable(name))
+      return reply(
+        {
+          error:
+            "Use a player name of up to 32 characters, without an email address.",
+        },
+        400,
+      );
+    // Keep display names stable once a game has been recorded against them.
+    const result = await env.DB.prepare(
+      `INSERT OR IGNORE INTO roster (email,name,name_key)
+    SELECT email,?,? FROM members WHERE email=? AND status='approved' AND NOT EXISTS (SELECT 1 FROM roster WHERE name_key=? AND email<>?)
+    ON CONFLICT(email) DO UPDATE SET name=excluded.name,name_key=excluded.name_key
+    WHERE NOT EXISTS (SELECT 1 FROM games,json_each(games.players) AS player WHERE player.value=roster.name)`,
+    )
+      .bind(name, key(name), g.email, key(name), g.email)
+      .run();
+    if (!result.meta.changes)
+      return reply(
+        {
+          error:
+            "That name is taken, the member is inactive or the player already has results.",
+        },
+        409,
+      );
     return reply({});
   }
   if (typeof g.id !== "string") return reply({}, 400);
@@ -93,17 +140,37 @@ export async function POST(req: Request) {
     return reply({}, result.meta.changes ? 200 : 404);
   }
   if (!valid(g, Date.now())) return reply({}, 400);
-  await env.DB.prepare("INSERT OR IGNORE INTO games VALUES (?,?,?,?,?,?)")
+  // Check the entire lineup and membership at the instant of insertion.
+  const result = await env.DB.prepare(
+    `INSERT OR IGNORE INTO games (id,played,players,a,b,author)
+    SELECT ?,?,?,?,?,?
+    WHERE EXISTS (SELECT 1 FROM members WHERE email=? AND status='approved')
+    AND (SELECT count(*) FROM roster JOIN members USING(email)
+      WHERE status='approved' AND name IN (SELECT value FROM json_each(?)))=?`,
+  )
     .bind(
       g.id,
       g.played,
-      JSON.stringify(
-        g.players.map((s: string) => s.trim().replace(/\s+/g, " ")),
-      ),
+      JSON.stringify(g.players),
       g.a,
       g.b,
       user,
+      email,
+      JSON.stringify(g.players),
+      g.players.length,
     )
     .run();
+  if (!result.meta.changes) {
+    const saved = await env.DB.prepare(
+      "SELECT id FROM games WHERE id=? AND author=?",
+    )
+      .bind(g.id, user)
+      .first("id");
+    if (!saved)
+      return reply(
+        { error: "Choose every player from the current approved roster." },
+        409,
+      );
+  }
   return reply({});
 }

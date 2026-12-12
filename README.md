@@ -18,7 +18,7 @@ Use OpenAI Sites with a fresh project ID in .openai/hosting.json, D1 binding DB,
 
 ## League rules
 
-Sign in, request access and revisit the same URL after approval. Admins manage requests and can remove members. Players are display names, independent of accounts. Use unique, consistent nicknames. Every approved member can log a match and delete their own results. Admins can delete any result. Correct errors by deleting and re-entering with the original time.
+Sign in, request access and revisit the same URL after approval. Admins manage requests and can remove members. On the Admin page, assign a unique display name to each approved account, including the owner. Use the exact spelling from any earlier matches. Names lock on first use. Removing a member hides them from score entry without changing historical results. The sample roster is never eligible for match entry. Every approved member can log a match and delete their own results. Admins can delete any result. Correct errors by deleting and re-entering with the original time.
 
 The sample league only appears when there are no results. Rankings replay chronologically, breaking time ties by insertion order. Singles, defence and attack each start at 1000. Doubles use the arithmetic mean of the active ratings. With winner probability P from the standard 400-point logistic formula, each winner gains max(1, round(32 × (1 − P))) and each loser loses the same amount. Singles and doubles end at eight goals. The losing side scores zero to seven. Score margins count towards goal statistics only. Partnerships are ordered defence then attack.
 

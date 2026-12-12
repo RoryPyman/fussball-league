@@ -22,19 +22,11 @@ import {
   LockKeyhole,
   LogOut,
 } from "lucide-react";
-import {
-  roles,
-  rankOrder,
-  league,
-  examples,
-  key,
-  valid,
-  validScore,
-  WIN_SCORE,
-} from "../lib/league.mjs";
+import { roles, rankOrder, league, examples, key } from "../lib/league.mjs";
 
 import { Roster, Analytics } from "./analytics";
 import { playerReport } from "../lib/player.mjs";
+import GameEntry, { MemberName } from "./game-entry";
 const tabs = ["Rankings", "Games", "Players", "Stats", "Admin"];
 const icons = [Medal, History, Users, ChartNoAxesCombined, ShieldCheck];
 const pct = (p) => (p.n ? Math.round((100 * p.w) / p.n) + "%" : "–");
@@ -45,10 +37,6 @@ const date = (t) =>
     hour: "2-digit",
     minute: "2-digit",
   });
-const localTime = () =>
-  new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16);
 function Avatar({ name }) {
   const color = [...name].reduce((n, c) => n + c.charCodeAt(0), 0) % 6;
   return (
@@ -73,7 +61,13 @@ function Modal({ title, close, children, player }) {
     <dialog
       ref={ref}
       aria-label={title}
-      className={player ? "player-sheet" : undefined}
+      className={
+        player
+          ? "player-sheet"
+          : title === "Log game"
+            ? "game-sheet"
+            : undefined
+      }
       onCancel={close}
       onClick={(e) => {
         if (e.target === ref.current) close();
@@ -108,104 +102,6 @@ function Modal({ title, close, children, player }) {
     </dialog>
   );
 }
-function Log({ people, save, busy }) {
-  const [dbl, set] = useState(true),
-    [message, warn] = useState(""),
-    [id] = useState(() => crypto.randomUUID());
-  function submit(e) {
-    e.preventDefault();
-    const data = new FormData(e.target);
-    const g = {
-      id,
-      players: data.getAll("player").map((s) => s.trim()),
-      a: +data.get("a"),
-      b: +data.get("b"),
-      played: new Date(data.get("played")).getTime(),
-    };
-    if (!validScore(g.a, g.b))
-      return warn(
-        `The winner must have ${WIN_SCORE} goals and the loser 0–${WIN_SCORE - 1}.`,
-      );
-    if (!valid(g, Date.now()))
-      return warn("Enter distinct player names and a past or current time.");
-    warn("");
-    save(g);
-  }
-  return (
-    <form onSubmit={submit}>
-      <div className="switch">
-        {["Doubles", "Singles"].map((s, i) => (
-          <button
-            type="button"
-            key={s}
-            className={dbl === !i ? "on" : ""}
-            onClick={() => set(!i)}
-          >
-            {s}
-          </button>
-        ))}
-      </div>
-      <datalist id="names">
-        {people.map((p) => (
-          <option key={p.name}>{p.name}</option>
-        ))}
-      </datalist>
-      <p>
-        <strong>First to {WIN_SCORE} wins.</strong> Choose a player or enter a
-        new name.
-      </p>
-      <div className="teams" key={String(dbl)}>
-        {["a", "b"].map((t, i) => (
-          <div key={t}>
-            <strong>
-              {dbl ? "Team" : "Player"} {t.toUpperCase()}
-            </strong>
-            {(dbl ? roles.slice(1) : ["Name"]).map((r) => (
-              <label key={r}>
-                {r}
-                <input
-                  name="player"
-                  required
-                  list="names"
-                  placeholder="Player name"
-                  autoComplete="off"
-                  maxLength="32"
-                />
-              </label>
-            ))}
-            <label>
-              Goals
-              <input
-                type="number"
-                min="0"
-                max={WIN_SCORE}
-                name={t}
-                required
-                placeholder="0"
-                inputMode="numeric"
-              />
-            </label>
-          </div>
-        ))}
-      </div>
-      <label>
-        Played at
-        <input
-          type="datetime-local"
-          required
-          name="played"
-          max={localTime()}
-          defaultValue={localTime()}
-        />
-      </label>
-      {message && <p role="alert">{message}</p>}
-      <button className="primary wide" disabled={busy}>
-        {busy ? "Saving…" : "Save game"}
-      </button>
-    </form>
-  );
-}
-
 function Profile({ p, matches }) {
   const { recent, teammate, rival, streak, firstWon, closeWins, closeLosses } =
     playerReport(p.name, matches);
@@ -245,7 +141,7 @@ function Profile({ p, matches }) {
       <div className="wash-summary">
         <span>
           <Shield />
-          Whitewashes · 8–0
+          Whitewashes
         </span>
         <b className="green">{p.whitewashWins} won</b>
         <b className="red">{p.whitewashLosses} lost</b>
@@ -367,7 +263,14 @@ export default function Dashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      if (!r.ok) throw Error();
+      if (!r.ok) {
+        const reason = await r.json().catch(() => ({}));
+        if (reason.error) {
+          err(reason.error);
+          return false;
+        }
+        throw Error();
+      }
       open(null);
       if (body.players) {
         go(0);
@@ -375,6 +278,7 @@ export default function Dashboard() {
         show(false);
       }
       await refresh();
+      return true;
     } catch {
       err("Couldn’t save this change. Check your access and try again.");
     } finally {
@@ -854,8 +758,10 @@ export default function Dashboard() {
               <h2>League access</h2>
               <p>
                 Signed in as {data.email}. Share the site link for colleagues to
-                request access. Only approved members can view results and log
-                games.
+                request access. Set a unique display name for each approved
+                member, including yourself, to make them available in Log game.
+                Use the same spelling as any existing results. Names lock after
+                the first game.
               </p>
               <button
                 className="primary"
@@ -887,39 +793,57 @@ export default function Dashboard() {
                     .filter((m) => m.status === s)
                     .map((m) => (
                       <div className="row line" key={m.email}>
-                        {m.email}
-                        <div className="row">
-                          {["approved", "declined"]
-                            .filter((v) => v !== s)
-                            .map((v) => (
-                              <button
-                                className={v === "approved" ? "green" : "red"}
-                                disabled={busy}
-                                key={v}
-                                onClick={() => {
-                                  if (
-                                    confirm(
-                                      (v === "approved" ? "Grant" : "Deny") +
-                                        " league access for " +
-                                        m.email +
-                                        "?",
-                                    )
-                                  )
-                                    save({
-                                      action: "membership",
-                                      email: m.email,
-                                      status: v,
-                                    });
-                                }}
-                              >
-                                {v === "approved"
-                                  ? "Approve"
-                                  : s === "pending"
-                                    ? "Decline"
-                                    : "Remove"}
-                              </button>
-                            ))}
+                        <div className="member-info">
+                          {m.email}
+                          {m.email === data.email && " (you)"}
+                          {s === "approved" && (
+                            <MemberName
+                              member={m}
+                              save={save}
+                              busy={busy}
+                              locked={
+                                !!m.name &&
+                                data.games.some((g) =>
+                                  g.players.includes(m.name),
+                                )
+                              }
+                            />
+                          )}
                         </div>
+                        {m.email !== data.email && (
+                          <div className="row">
+                            {["approved", "declined"]
+                              .filter((v) => v !== s)
+                              .map((v) => (
+                                <button
+                                  className={v === "approved" ? "green" : "red"}
+                                  disabled={busy}
+                                  key={v}
+                                  onClick={() => {
+                                    if (
+                                      confirm(
+                                        (v === "approved" ? "Grant" : "Deny") +
+                                          " league access for " +
+                                          m.email +
+                                          "?",
+                                      )
+                                    )
+                                      save({
+                                        action: "membership",
+                                        email: m.email,
+                                        status: v,
+                                      });
+                                  }}
+                                >
+                                  {v === "approved"
+                                    ? "Approve"
+                                    : s === "pending"
+                                      ? "Decline"
+                                      : "Remove"}
+                                </button>
+                              ))}
+                          </div>
+                        )}
                       </div>
                     ))}
                 </div>
@@ -942,7 +866,20 @@ export default function Dashboard() {
         >
           {alert}
           {modal === "log" && (
-            <Log people={demo ? [] : people} busy={busy} save={save} />
+            <GameEntry
+              roster={data.roster || []}
+              Avatar={Avatar}
+              busy={busy}
+              save={save}
+              manage={
+                data.admin
+                  ? () => {
+                      open(null);
+                      change(4);
+                    }
+                  : null
+              }
+            />
           )}
           {modal === "info" && (
             <>

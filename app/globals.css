@@ -589,20 +589,6 @@ dialog section {
 dialog h2 {
   font-size: 1.55rem;
 }
-form .switch {
-  margin: 16px 0 0;
-}
-.teams {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-.teams strong {
-  color: var(--jade);
-}
-.teams > div + div strong {
-  color: var(--red);
-}
 label {
   display: block;
   color: var(--dim);
