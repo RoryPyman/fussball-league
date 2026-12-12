@@ -943,7 +943,7 @@ function Whitewashes({ people, open }) {
       <div className="chart-title">
         <h2>
           <Shield />
-          8–0 whitewashes
+          Whitewashes
         </h2>
         <FormatFilter value={scope} set={set} label="Whitewash format" />
       </div>
