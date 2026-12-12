@@ -51,3 +51,40 @@ test("each role conserves total Elo", () => {
       people.length * 1000,
     );
 });
+import { trend, activity } from "./lib/trends.mjs";
+test("chart dates and cumulative win rates stay position-specific", () => {
+  const { people } = league([
+    match,
+    { ...match, played: 4, players: ["A", "B"] },
+    { ...match, played: 7, a: 1, b: 8 },
+    { ...match, played: 9, players: ["B", "A", "C", "D"] },
+  ]);
+  const a = people[0];
+  assert.deepEqual(trend(a.ratings[1], true), [
+    { time: 1, value: 100 },
+    { time: 7, value: 50 },
+  ]);
+  assert.deepEqual(trend(a.ratings[1], false), [
+    { time: 1, value: 1016 },
+    { time: 7, value: 999 },
+  ]);
+  assert.deepEqual(trend(a.ratings[2], true), [{ time: 9, value: 100 }]);
+  assert.deepEqual(activity(people, "Doubles")[0], {
+    name: "A",
+    w: 2,
+    n: 3,
+    rate: 2 / 3,
+  });
+  assert.equal(activity(people, "Singles").length, 2);
+});
+test("player counts sum to the number of seats played", () => {
+  const data = examples(Date.now()),
+    { people } = league(data);
+  const total = (scope) =>
+    activity(people, scope).reduce((sum, row) => sum + row.n, 0);
+  assert.equal(
+    total("All"),
+    data.reduce((sum, g) => sum + g.players.length, 0),
+  );
+  assert.equal(total("All"), total("Doubles") + total("Singles"));
+});
