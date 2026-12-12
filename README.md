@@ -16,6 +16,12 @@ For a loopback-only preview put LOCAL_PREVIEW=true and ADMIN_EMAIL=owner@example
 
 Use OpenAI Sites with a fresh project ID in .openai/hosting.json, D1 binding DB, ADMIN_EMAIL set to the owner's ChatGPT email and optionally INVITED_EMAIL for a pre-approved address. Never set LOCAL_PREVIEW in production. Requires the Sites identity gateway which supplies trusted visitor identity. Do not expose the Worker directly. GitHub hosts the source only.
 
+## Optional sign-in methods
+
+ChatGPT sign-in works independently. For email/password and Google sign-in, register a Firebase web app, enable both providers in Firebase Authentication and add the live site hostname to Authorized domains. Set FIREBASE_PROJECT_ID, FIREBASE_APP_ID and FIREBASE_API_KEY from the public web app configuration in the Sites environment. These values are delivered to browsers. Never use a service account key here. Leave all three unset for ChatGPT only.
+
+Membership and admin rights follow the verified email address. New addresses still require approval. New games use a shared author identifier across sign-in methods. For older games, use the original ChatGPT account or ask an admin to delete the result. Run `node --test identity.test.mjs league.test.mjs` for the local checks.
+
 ## League rules
 
 Sign in, request access and revisit the same URL after approval. Admins manage requests and can remove members. On the Admin page, assign a unique display name to each approved account, including the owner. Use the exact spelling from any earlier matches. Names lock on first use. Removing a member hides them from score entry without changing historical results. The sample roster is never eligible for match entry. Every approved member can log a match and delete their own results. Admins can delete any result. Correct errors by deleting and re-entering with the original time.

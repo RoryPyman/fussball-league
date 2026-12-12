@@ -1,5 +1,6 @@
 ﻿import { env } from "cloudflare:workers";
 import { valid, key } from "../../../lib/league.mjs";
+import { verifiedIdentity } from "../../../lib/identity.mjs";
 export const dynamic = "force-dynamic";
 const reply = (data: unknown, status = 200) =>
   Response.json(data, {
@@ -15,14 +16,31 @@ async function access(req: Request) {
   const preview =
     env.LOCAL_PREVIEW === "true" &&
     ["localhost", "127.0.0.1"].includes(new URL(req.url).hostname);
-  const user =
+  let user =
     req.headers.get("oai-authenticated-user-id") || (preview ? "local" : "");
-  const email = (
+  let email = (
     req.headers.get("oai-authenticated-user-email") ||
     (preview ? "owner@example.test" : "")
   ).toLowerCase();
-  if (!user || !email)
-    return { status: "guest", admin: false, email: "", user: "" };
+  const projectId = env.FIREBASE_PROJECT_ID;
+  const apiKey = env.FIREBASE_API_KEY;
+  const appId = env.FIREBASE_APP_ID;
+  const config =
+    projectId && apiKey && appId
+      ? { projectId, apiKey, appId, authDomain: projectId + ".firebaseapp.com" }
+      : undefined;
+  let external = false;
+  if (!user || !email) {
+    const token = req.headers.get("X-League-Auth");
+    const identity =
+      token && config
+        ? await verifiedIdentity(token, config.projectId).catch(() => null)
+        : null;
+    if (!identity)
+      return { status: "guest", admin: false, email: "", user: "", config };
+    ({ user, email } = identity);
+    external = true;
+  }
   const admin = email === env.ADMIN_EMAIL?.toLowerCase();
   const invited = env.INVITED_EMAIL?.toLowerCase();
   for (const addr of [
@@ -41,10 +59,20 @@ async function access(req: Request) {
     : (await env.DB.prepare("SELECT status FROM members WHERE email=?")
         .bind(email)
         .first<string>("status")) || "new";
-  return { user, email, admin, status };
+  // Use the same author across providers. Keep the native ID for pre-existing games.
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(email),
+  );
+  const author =
+    "member:" +
+    Array.from(new Uint8Array(digest), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("");
+  return { user, author, email, admin, status, external };
 }
 export async function GET(req: Request) {
-  const { user, ...me } = await access(req);
+  const { user, author, ...me } = await access(req);
   if (me.status !== "approved") return reply(me);
   const members = me.admin
     ? (
@@ -59,9 +87,9 @@ export async function GET(req: Request) {
     ).all<{ name: string }>()
   ).results.map((r) => r.name);
   const { results } = await env.DB.prepare(
-    "SELECT id,played,players,a,b,author=? AS mine FROM games ORDER BY played,rowid",
+    "SELECT id,played,players,a,b,author IN (?,?) AS mine FROM games ORDER BY played,rowid",
   )
-    .bind(user)
+    .bind(user, author)
     .all();
   return reply({
     ...me,
@@ -76,7 +104,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   if (req.headers.get("content-type") !== "application/json")
     return reply({}, 403);
-  const { user, email, status, admin } = await access(req);
+  const { user, author, email, status, admin } = await access(req);
   if (!user) return reply({}, 403);
   const g = await req.json<any>().catch(() => null);
   if (!g) return reply({}, 400);
@@ -133,9 +161,9 @@ export async function POST(req: Request) {
   if (typeof g.id !== "string") return reply({}, 400);
   if (g.remove) {
     const result = await env.DB.prepare(
-      "DELETE FROM games WHERE id=? AND (author=? OR ?=1)",
+      "DELETE FROM games WHERE id=? AND (author IN (?,?) OR ?=1)",
     )
-      .bind(g.id, user, +admin)
+      .bind(g.id, user, author, +admin)
       .run();
     return reply({}, result.meta.changes ? 200 : 404);
   }
@@ -154,7 +182,7 @@ export async function POST(req: Request) {
       JSON.stringify(g.players),
       g.a,
       g.b,
-      user,
+      author,
       email,
       JSON.stringify(g.players),
       g.players.length,
@@ -162,9 +190,9 @@ export async function POST(req: Request) {
     .run();
   if (!result.meta.changes) {
     const saved = await env.DB.prepare(
-      "SELECT id FROM games WHERE id=? AND author=?",
+      "SELECT id FROM games WHERE id=? AND author IN (?,?)",
     )
-      .bind(g.id, user)
+      .bind(g.id, user, author)
       .first("id");
     if (!saved)
       return reply(
