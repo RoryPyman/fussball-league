@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import {
   roles,
+  rankOrder,
   league,
   examples,
   key,
@@ -241,6 +242,14 @@ function Profile({ p, matches }) {
           </b>
         </div>
       </div>
+      <div className="wash-summary">
+        <span>
+          <Shield />
+          Whitewashes · 8–0
+        </span>
+        <b className="green">{p.whitewashWins} won</b>
+        <b className="red">{p.whitewashLosses} lost</b>
+      </div>
       {doubles > 0 && (
         <div className="split">
           <div>
@@ -389,7 +398,7 @@ export default function Dashboard() {
     const ranked = people
       .map((p) => p.ratings[index])
       .filter((r) => r.n)
-      .sort((a, b) => b.elo - a.elo || b.w - a.w);
+      .sort(rankOrder);
     return (
       <article
         key={index}
@@ -407,7 +416,16 @@ export default function Dashboard() {
           <thead>
             <tr>
               {["#", "Player", "Elo", "P", "Win %", "Last 5"].map((h) => (
-                <th title={h === "P" ? "Games played" : undefined} key={h}>
+                <th
+                  title={
+                    h === "P"
+                      ? "Games played"
+                      : h === "Elo"
+                        ? "Elo and today’s change (UK time)"
+                        : undefined
+                  }
+                  key={h}
+                >
                   {h}
                 </th>
               ))}
@@ -418,7 +436,11 @@ export default function Dashboard() {
               <tr key={r.name} onClick={() => open(r)}>
                 <td>
                   <em>
-                    {i === 0 ? <Trophy aria-label="First place" /> : i + 1}
+                    {rankOrder(r, ranked[0]) === 0 ? (
+                      <Trophy aria-label="First place" />
+                    ) : (
+                      i + 1
+                    )}
                   </em>
                 </td>
                 <td>
@@ -429,10 +451,17 @@ export default function Dashboard() {
                 </td>
                 <td>
                   <strong>{r.elo}</strong>
-                  <small className={r.delta > 0 ? "green" : "red"}>
-                    {r.delta > 0 ? "+" : ""}
-                    {r.delta}
-                  </small>
+                  {r.today !== null && (
+                    <small
+                      title="Today's Elo change · UK time"
+                      className={
+                        r.today > 0 ? "green" : r.today < 0 ? "red" : "muted"
+                      }
+                    >
+                      {r.today > 0 ? "+" : r.today === 0 ? "±" : ""}
+                      {r.today}
+                    </small>
+                  )}
                 </td>
                 <td>{r.n}</td>
                 <td>{pct(r)}</td>
@@ -601,15 +630,19 @@ export default function Dashboard() {
       (p) => p.gf - p.ga,
     ],
     [Activity, "Most active", best(people, (p) => p.n), (p) => p.n + " games"],
-    [
-      Trophy,
-      "Highest ever Elo",
-      best(
-        people.flatMap((p) => p.ratings),
-        (p) => p.peak,
-      ),
-      (p) => p.peak,
-    ],
+    ...[1, 2, 0].map((i) => {
+      const played = people.map((p) => p.ratings[i]).filter((r) => r.n);
+      const peak = best(played, (r) => r.peak)?.peak;
+      const holders = played.filter((r) => r.peak === peak);
+      return [
+        [User, Shield, Swords][i],
+        "Peak Elo · " + roles[i],
+        holders.length
+          ? { name: holders.map((r) => r.name).join(", "), peak }
+          : null,
+        (r) => r.peak,
+      ];
+    }),
   ];
   const detail = modal?.players ? matches.find((m) => m.id === modal.id) : null;
   const profile = modal?.name
@@ -924,8 +957,10 @@ export default function Dashboard() {
                 affect Elo.
               </p>
               <p>
-                Changes show the last game in this role. Form runs from oldest
-                to newest. Select any player to explore their history.
+                Changes show today’s net Elo in this role since midnight UK
+                time. No change is shown if you haven’t played this role today.
+                Form runs from oldest to newest. Select any player to explore
+                their history.
               </p>
             </>
           )}

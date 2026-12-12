@@ -21,3 +21,11 @@ Use OpenAI Sites with a fresh project ID in .openai/hosting.json, D1 binding DB,
 Sign in, request access and revisit the same URL after approval. Admins manage requests and can remove members. Players are display names, independent of accounts. Use unique, consistent nicknames. Every approved member can log a match and delete their own results. Admins can delete any result. Correct errors by deleting and re-entering with the original time.
 
 The sample league only appears when there are no results. Rankings replay chronologically, breaking time ties by insertion order. Singles, defence and attack each start at 1000. Doubles use the arithmetic mean of the active ratings. With winner probability P from the standard 400-point logistic formula, each winner gains max(1, round(32 × (1 − P))) and each loser loses the same amount. Singles and doubles end at eight goals. The losing side scores zero to seven. Score margins count towards goal statistics only. Partnerships are ordered defence then attack.
+
+## Records and daily changes
+
+Leaderboard changes are the net Elo gained or lost in that specific position since midnight in Europe/London. A blank means no games in that role today. A zero means the changes cancelled out. Match details still show the change from that individual game.
+
+Time at number one includes elapsed time between games and from the latest result to now. Each role is ranked by Elo, then wins. Players tied on both receive the full interval. The combined doubles column uses the average of attack and defence Elo, including 1000 for any unplayed role, and total doubles wins as the tiebreaker. This comparison does not change the ratings used in games.
+
+Game counts and whitewashes credit each participating player. Whitewashes require an exact 8–0 score. The Games chart shows cumulative appearances, and the games ranking counts tied players equally.
