@@ -1,0 +1,28 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="700" height="260" viewBox="0 0 700 260">
+<defs>
+<linearGradient id="chrome" x2="0" y2="1"><stop stop-color="#a7c1e3"/><stop offset=".12" stop-color="#fff"/><stop offset=".32" stop-color="#bedaf7"/><stop offset=".5" stop-color="#526582"/><stop offset=".62" stop-color="#152947"/><stop offset=".9" stop-color="#7f9bbc"/><stop offset="1" stop-color="#d4e2fc"/></linearGradient>
+<linearGradient id="blue"><stop stop-color="#08226f"/><stop offset=".11" stop-color="#256aff"/><stop offset=".24" stop-color="#599aff"/><stop offset=".32" stop-color="#377bff"/><stop offset=".67" stop-color="#104ce4"/><stop offset=".9" stop-color="#021956"/><stop offset="1" stop-color="#2562f5"/></linearGradient>
+<radialGradient id="head" cx=".28" cy=".19" r=".85"><stop stop-color="#c6eaff"/><stop offset=".18" stop-color="#609fff"/><stop offset=".52" stop-color="#1c62fe"/><stop offset=".93" stop-color="#032189"/><stop offset="1" stop-color="#0842c4"/></radialGradient>
+<radialGradient id="ball" cx=".28" cy=".23" r=".83"><stop stop-color="white"/><stop offset=".59" stop-color="#eff4ff"/><stop offset=".9" stop-color="#839ac5"/><stop offset="1" stop-color="#4f75b1"/></radialGradient>
+<filter id="shadow" x="-50%" width="230%" y="-50%" height="220%"><feDropShadow dx="14" dy="20" stdDeviation="9" flood-color="#000922" flood-opacity=".6"/></filter>
+<filter id="white"><feColorMatrix type="matrix" values=".85 0 0 0 .15 0 .8 0 0 .2 0 0 .62 0 .38 0 0 0 1 0"/></filter>
+<pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".65" fill="white" opacity=".2"/></pattern>
+<g id="man" fill="url(#blue)" stroke="#031c70" stroke-width=".8">
+<rect x="-38" y="-12" width="76" height="24" rx="4"/><path d="M-17-39H17L18-29Q34-26 33-11L31 12 23 26 21 43Q23 52 16 65L13 90 19 111V119Q0 125-19 119V111L-13 90-16 65Q-23 52-21 43L-23 26-31 12-33-11Q-34-26-18-29Z"/>
+<path d="M-31-10Q-32-25-16-27L-10-26Q-23-23-26-9Z" fill="#a6dfff" opacity=".59" stroke="none"/>
+<path d="M-21 40Q0 45 21 40M-15 65Q0 68 15 65M-13 90H13M-17 110H17M-18 114H18M-18 118H18" fill="none" stroke-width="2" opacity=".6"/>
+<circle r="23" cy="-53" fill="url(#head)"/><circle r="10" fill="#07206b"/><circle r="7" fill="url(#chrome)"/><path d="M-4 0H4" stroke="#19233f" stroke-width="2"/>
+</g><linearGradient id="fade"><stop stop-color="black"/><stop offset=".3" stop-color="white"/></linearGradient><mask id="mask"><rect width="700" height="260" fill="url(#fade)"/></mask></defs><g mask="url(#mask)">
+<g transform="translate(397 103) rotate(-18)">
+<g stroke="#82b8ff" stroke-width="3" opacity=".3" fill="none"><circle r="135"/><path d="M0-300V300M320-180H187V180H320M-320-180H-187V180H-320"/></g>
+<rect x="-500" y="-300" width="1000" height="600" fill="url(#dots)"/>
+<g filter="url(#shadow)">
+<rect x="-500" y="-145" width="1000" height="14" fill="url(#chrome)"/>
+<g filter="url(#white)"><use xlink:href="#man" transform="translate(-179 -138) scale(.82)"/><use xlink:href="#man" transform="translate(105 -138) scale(.82)"/></g>
+<rect x="-500" y="-9" width="1000" height="18" fill="url(#chrome)"/>
+<use xlink:href="#man" transform="translate(-305 0) scale(1.13)"/><use xlink:href="#man" transform="scale(1.13)"/><use xlink:href="#man" transform="translate(292 0) scale(1.13)"/>
+<rect x="-500" y="158" width="1000" height="20" fill="url(#chrome)"/>
+<g filter="url(#white)"><use xlink:href="#man" transform="translate(190 168) scale(1.28)"/><use xlink:href="#man" transform="translate(-151 168) scale(1.28)"/></g>
+<circle cx="79" cy="121" r="25" fill="url(#ball)"/>
+</g></g></g></svg>
+
