@@ -46,29 +46,30 @@ async function setup(t) {
 
 test("renaming a player preserves historical appearances across spelling variants", async (t) => {
   const { db, sql } = await setup(t);
-  assert.equal(await changePlayerName(db, "current@example.test", "Updated Name", false), null);
+  assert.equal(await changePlayerName(db, "current@example.test", "Updated Name", { requireApproved: true }), null);
   const stored = sql.prepare("SELECT * FROM games").get();
   const names = await playerNames(db);
   const players = JSON.parse(stored.players).map((name) => names.get(key(name)) ?? name);
   assert.equal(league([{ ...stored, players }]).people[0].name, "Updated Name");
   assert.equal(league([{ ...stored, players }]).people[0].w, 1);
   assert.equal(names.get("original name"), "Updated Name");
-  assert.equal((await changePlayerName(db, "new@example.test", "Original Name", true)).status, 409);
+  assert.equal((await changePlayerName(db, "new@example.test", "Original Name", { linking: true })).status, 409);
 });
 
 test("a pending account can claim exactly one unlinked historical profile", async (t) => {
   const { db, sql } = await setup(t);
-  assert.equal((await changePlayerName(db, "new@example.test", "From Excel", false)).status, 409);
-  assert.equal(await changePlayerName(db, "new@example.test", "from excel", true), null);
+  assert.equal((await changePlayerName(db, "new@example.test", "Free Name", { requireApproved: true })).status, 409);
+  assert.equal((await changePlayerName(db, "new@example.test", "From Excel", { requireApproved: true })).status, 409);
+  assert.equal(await changePlayerName(db, "new@example.test", "from excel", { linking: true }), null);
   assert.equal(sql.prepare("SELECT status FROM members WHERE email='new@example.test'").get().status, "pending");
   assert.equal((await playerNames(db)).get("from excel"), "From Excel");
-  assert.equal((await changePlayerName(db, "current@example.test", "From Excel", true)).status, 409);
+  assert.equal((await changePlayerName(db, "current@example.test", "From Excel", { linking: true })).status, 409);
 });
 
 test("changing an email transfers role, player aliases and game ownership atomically", async (t) => {
   const { db, sql } = await setup(t);
   sql.exec("UPDATE members SET is_admin=1 WHERE email='current@example.test'");
-  await changePlayerName(db, "current@example.test", "Updated Name", false);
+  await changePlayerName(db, "current@example.test", "Updated Name");
   assert.equal((await changeMemberEmail(db, "current@example.test", "new@example.test")).status, 409);
   assert.equal(sql.prepare("SELECT email FROM roster").get().email, "current@example.test");
   assert.equal(await changeMemberEmail(db, "current@example.test", " Moved@Example.Test "), null);

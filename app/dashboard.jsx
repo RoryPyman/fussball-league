@@ -23,6 +23,7 @@ import {
   LockKeyhole,
   LogOut,
   ListFilter,
+  StickyNote,
 } from "lucide-react";
 import {
   roles,
@@ -38,6 +39,7 @@ import { playerReport } from "../lib/player.mjs";
 import GameEntry from "./game-entry";
 import AdminPanel from "./admin";
 import { Dropdown } from "./dropdown";
+import { GameNote } from "./game-note";
 const tabs = ["Rankings", "Games", "Players", "Stats", "Admin"];
 const gameFormats = ["All games", "Singles", "Doubles"].map((label) => ({ value: label, label }));
 const icons = [Medal, History, Users, ChartNoAxesCombined, ShieldCheck];
@@ -219,6 +221,25 @@ function GameDetails({ game }) {
     </div>
   );
 }
+
+function MyProfile({ displayName, save, busy }) {
+  const [name, setName] = useState(displayName);
+  return (
+    <form className="my-profile" onSubmit={(event) => {
+      event.preventDefault();
+      save({ action: "profile-name", name });
+    }}>
+      <label>
+        Display name
+        <input value={name} maxLength={32} required onChange={(event) => setName(event.target.value)} />
+      </label>
+      <p>Your display name appears in the roster, standings and past results.</p>
+      <button className="primary" disabled={busy || !name.trim() || name.trim() === displayName}>
+        {busy ? "Saving…" : "Save display name"}
+      </button>
+    </form>
+  );
+}
 function Profile({ p, matches }) {
   const { recent, teammate, rival, streak, firstWon, closeWins, closeLosses } =
     playerReport(p.name, matches);
@@ -390,7 +411,7 @@ export default function Dashboard() {
         }
         throw Error();
       }
-      open(null);
+      if (body.action !== "game-note") open(null);
       if (body.players) {
         go(0);
         choose(body.players.length === 2 ? 0 : 1);
@@ -632,6 +653,12 @@ export default function Dashboard() {
                 <b>{x}</b>
               </div>
             ))}
+            {g.note && (
+              <span className="game-note-preview">
+                <StickyNote aria-hidden="true" />
+                <span>{g.note}</span>
+              </span>
+            )}
           </button>
         );
       })
@@ -724,15 +751,20 @@ export default function Dashboard() {
             </button>
           )}
           {member && (
-            <a
-              className="logout"
-              title={"Sign out " + data.email}
-              href={data.external ? "/" : "/signout-with-chatgpt?return_to=%2F"}
-              onClick={data.external ? logout : undefined}
-              target="_top"
-            >
-              <LogOut />
-            </a>
+            <div className="account-actions">
+              <button type="button" className="account-profile" title="My profile" aria-label="My profile" onClick={() => open("my-profile")}>
+                <User aria-hidden="true" />
+              </button>
+              <a
+                className="logout"
+                title={"Sign out " + data.email}
+                href={data.external ? "/" : "/signout-with-chatgpt?return_to=%2F"}
+                onClick={data.external ? logout : undefined}
+                target="_top"
+              >
+                <LogOut />
+              </a>
+            </div>
           )}
         </div>
       </header>
@@ -918,11 +950,16 @@ export default function Dashboard() {
               ? "Log game"
               : modal === "info"
                 ? "How Elo works"
-                : profile?.name || "Game details"
+                : modal === "my-profile"
+                  ? "My profile"
+                  : profile?.name || "Game details"
           }
           close={() => open(null)}
         >
           {alert}
+          {member && modal === "my-profile" && (
+            <MyProfile displayName={data.displayName ?? ""} save={save} busy={busy} />
+          )}
           {member && modal === "log" && (
             <GameEntry
               roster={data.roster || []}
@@ -963,6 +1000,7 @@ export default function Dashboard() {
           {detail && (
             <>
               <GameDetails game={detail} />
+              <GameNote key={detail.id} game={detail} editable={member && !demo && (data.admin || detail.mine)} save={save} busy={busy} />
               {member && !demo && (data.admin || detail.mine) && (
                 <button
                   className="red match-delete"
