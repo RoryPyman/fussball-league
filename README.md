@@ -1,6 +1,6 @@
 ﻿# Fußball League
 
-Public table football standings with members-only game entry. Built with React, Vinext, Cloudflare Workers and D1 on OpenAI Sites.
+Private table football standings with a sample-only guest view. Built with React, Vinext, Cloudflare Workers and D1 on OpenAI Sites.
 
 ## Running locally
 
@@ -14,7 +14,7 @@ For a loopback-only preview put LOCAL_PREVIEW=true and ADMIN_EMAIL=owner@example
 
 ## Deployment
 
-Use OpenAI Sites with a fresh project ID in .openai/hosting.json, D1 binding DB, ADMIN_EMAIL set to the owner's ChatGPT email and optionally INVITED_EMAIL for a pre-approved address. Never set LOCAL_PREVIEW in production. Requires the Sites identity gateway which supplies trusted visitor identity. Do not expose the Worker directly. GitHub hosts the source only.
+Use OpenAI Sites with a fresh project ID in .openai/hosting.json, D1 binding DB and ADMIN_EMAIL set to the owner's ChatGPT email. Never set LOCAL_PREVIEW in production. Requires the Sites identity gateway which supplies trusted visitor identity. Do not expose the Worker directly. GitHub hosts the source only.
 
 ## Optional sign-in methods
 
@@ -24,7 +24,7 @@ Membership and admin rights follow the verified email address. New addresses sti
 
 ## League rules
 
-Sign in, request access and revisit the same URL after approval. Admins manage requests and can remove members. On the Admin page, assign a unique display name to each approved account, including the owner. Use the exact spelling from any earlier matches. Names lock on first use. Removing a member hides them from score entry without changing historical results. The sample roster is never eligible for match entry. Every approved member can log a match and delete their own results. Admins can delete any result. Correct errors by deleting and re-entering with the original time.
+Guests can browse sample data. To view league results, sign in, request access and revisit the same URL after approval. Admins manage requests and can remove members. On the Admin page, assign a unique display name to each approved account, including the owner. Use the exact spelling from any earlier matches. Names lock on first use. Removing a member hides them from score entry without changing historical results. The sample roster is never eligible for match entry. Every approved member can log a match and delete their own results. Admins can delete any result. Correct errors by deleting and re-entering with the original time.
 
 The sample league only appears when there are no results. Rankings replay chronologically, breaking time ties by insertion order. Singles, defence and attack each start at 1000. Doubles use the arithmetic mean of the active ratings. With winner probability P from the standard 400-point logistic formula, each winner gains max(1, round(32 × (1 − P))) and each loser loses the same amount. Singles and doubles end at eight goals. The losing side scores zero to seven. Score margins count towards goal statistics only. Partnerships are ordered defence then attack.
 

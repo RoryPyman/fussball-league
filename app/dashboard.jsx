@@ -403,11 +403,12 @@ export default function Dashboard() {
       spin(false);
     }
   }
-  const demo = sample && data?.games?.length === 0;
+  const member = data?.status === "approved" && !guestView;
+  const demo = guestView || (member && sample && data.games.length === 0);
   const [now] = useState(() => Date.now());
   const { people, matches, pairs } = useMemo(
-    () => league(demo ? examples(now) : data?.games || []),
-    [demo, data, now],
+    () => league(demo ? examples(now) : member ? data.games : []),
+    [demo, member, data, now],
   );
 
   const selected = matches.filter((g) => g.players.length === (role ? 4 : 2));
@@ -533,7 +534,6 @@ export default function Dashboard() {
     </button>
   );
   const alert = error && <p role="alert">{error}</p>;
-  const member = data?.status === "approved";
   if (!data || (!member && !guestView)) {
     const s = data?.status;
     return (
@@ -562,9 +562,9 @@ export default function Dashboard() {
                   ? "Your request is waiting for admin approval. Come back here to check your access."
                   : s === "declined"
                     ? "Contact the league admin to review your access."
-                    : s === "guest" && data.config
-                      ? "Use the email linked to your league membership."
-                      : "Pair up, log your games and chase the top spot in attack or defence."}
+                    : s === "guest"
+                      ? "Sign in or create an account to request access to the league."
+                      : "Request access to view league results after an admin approves your account."}
             </p>
             {s === "guest" && <Login config={data.config} refresh={refresh} />}
             {s === "new" && (
@@ -594,16 +594,13 @@ export default function Dashboard() {
             {s && (
               <button
                 className="guest-link"
-                onClick={() => {
-                  show(false);
-                  setGuestView(true);
-                }}
+                onClick={() => setGuestView(true)}
               >
                 Continue as a guest
               </button>
             )}
             <small>
-              <LockKeyhole /> Approved members can play and log games.
+              <LockKeyhole /> Only approved members can view real league results.
             </small>
           </section>
         </article>
@@ -690,7 +687,7 @@ export default function Dashboard() {
         <div className="wrap">
           {brand}
           <nav>
-            {tabs.slice(0, data.admin ? 5 : 4).map((t, i) => {
+            {tabs.slice(0, member && data.admin ? 5 : 4).map((t, i) => {
               const Icon = icons[i];
               return (
                 <button
@@ -718,7 +715,11 @@ export default function Dashboard() {
                 setGuestView(false);
               }}
             >
-              {data.status === "guest" ? "Sign in" : "Membership"}
+              {data.status === "guest"
+                ? "Sign in"
+                : data.status === "approved"
+                  ? "View league"
+                  : "Membership"}
             </button>
           )}
           {member && (
@@ -750,6 +751,7 @@ export default function Dashboard() {
               </button>
             )}
           </div>
+          {guestView && <span className="sample">Sample data</span>}
           {member && !data.games.length && tab !== 4 && (
             <button
               className="sample"
@@ -902,7 +904,7 @@ export default function Dashboard() {
             open={open}
           />
         )}
-        {tab === 4 && data.admin && (
+        {tab === 4 && member && data.admin && (
           <article>
             <section>
               <h2>League access</h2>
