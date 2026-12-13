@@ -3,6 +3,7 @@ import "./analytics.css";
 import "./game-entry.css";
 import "./dropdown.css";
 import "./admin.css";
+import "./matchup.css";
 export const metadata = {
   title: "Fußball League",
   description:

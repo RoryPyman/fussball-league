@@ -137,6 +137,49 @@ test("partnership search is directional, partial and case insensitive", () => {
   assert.deepEqual(partnerships(pairs, "Sam", "Jo"), []);
 });
 import { playerReport } from "./lib/player.mjs";
+import { balanceMatchup, predictMatchup } from "./lib/matchup.mjs";
+
+test("player form uses the last ten appearances and each side's pre-match odds", () => {
+  const appearances = Array.from({ length: 13 }, (_, index) => ({
+    ...match,
+    played: 20 - index,
+    players: index % 2 ? ["C", "D", "A", "B"] : ["A", "B"],
+    a: index === 1 || index === 3 ? 6 : 8,
+    b: index === 1 || index === 3 ? 8 : 6,
+    winChanceA: 0.75,
+  }));
+  const { form } = playerReport("a", [{ ...match, players: ["C", "D"] }, ...appearances]);
+  assert.deepEqual(form, { games: 10, actual: 7, expected: 5 });
+  assert.deepEqual(playerReport("A", appearances.slice(0, 1)).form, { games: 1, actual: 1, expected: 0.75 });
+});
+
+test("Matchup Lab predictions match the next game in the Elo replay", () => {
+  const previous = [match, { ...match, played: 2, players: ["B", "A", "C", "D"] }];
+  const ratings = new Map(league(previous).people.map((player) => [player.name.toLowerCase(), player.ratings]));
+  const lineup = ["C", "B", "D", "A"];
+  const forecast = predictMatchup(lineup, ratings);
+  const actual = league([...previous, { ...match, played: 3, players: lineup }]).matches[0];
+  assert.deepEqual(forecast.teams, actual.preMatchElo);
+  assert.equal(forecast.winChanceA, actual.winChanceA);
+  assert.deepEqual(predictMatchup(["Unrated 1", "Unrated 2"], ratings), { teams: [1000, 1000], winChanceA: 0.5 });
+  assert.equal(predictMatchup(["A", " a "], ratings), null);
+});
+
+test("balancing doubles considers positions as well as partners", () => {
+  const ratings = new Map([
+    ["a", [1000, 1300, 900]],
+    ["b", [1000, 1300, 900]],
+    ["c", [1000, 1100, 1500]],
+    ["d", [1000, 1100, 1500]],
+  ].map(([name, values]) => [name, values.map((elo) => ({ elo }))]));
+  const lineup = ["A", "B", "C", "D"];
+  assert.deepEqual(predictMatchup(lineup, ratings).teams, [1100, 1300]);
+  const best = balanceMatchup(lineup, ratings);
+  assert.deepEqual([...best].sort(), lineup);
+  assert.equal(predictMatchup(best, ratings).winChanceA, 0.5);
+  assert.equal(balanceMatchup(best, ratings), best);
+});
+
 test("profile treats the selected player as the home side across roles", () => {
   const { matches } = league([
     match,
