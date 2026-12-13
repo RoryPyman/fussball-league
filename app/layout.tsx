@@ -1,6 +1,7 @@
 ﻿import "./globals.css";
 import "./analytics.css";
 import "./game-entry.css";
+import "./dropdown.css";
 export const metadata = {
   title: "Fußball League",
   description:

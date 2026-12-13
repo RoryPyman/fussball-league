@@ -13,11 +13,17 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  ChevronsUpDown,
+  ChevronDown,
   Trophy,
   ArrowUpDown,
 } from "lucide-react";
 import { key, validScore, WIN_SCORE } from "../lib/league.mjs";
+import { Dropdown } from "./dropdown";
+
+const scoreOptions = Array.from({ length: WIN_SCORE + 1 }, (_, value) => ({
+  value,
+  label: String(value),
+}));
 
 function PlayerPicker({ name, roster, label, icon: Icon, change, Avatar }) {
   const [query, type] = useState(""),
@@ -86,8 +92,8 @@ function PlayerPicker({ name, roster, label, icon: Icon, change, Avatar }) {
           </button>
         </div>
       ) : (
-        <div className="search-slot">
-          <Search />
+        <div className="search-slot dropdown-search">
+          <Search aria-hidden="true" />
           <input
             id={id}
             ref={input}
@@ -111,11 +117,12 @@ function PlayerPicker({ name, roster, label, icon: Icon, change, Avatar }) {
             onClick={() => show(true)}
             onKeyDown={keys}
           />
+          <ChevronDown className="dropdown-chevron" aria-hidden="true" />
         </div>
       )}
       {!name && active && (
         <div
-          className="suggestions"
+          className="suggestions dropdown-panel"
           id={id + "-list"}
           role="listbox"
           ref={menu}
@@ -125,6 +132,7 @@ function PlayerPicker({ name, roster, label, icon: Icon, change, Avatar }) {
               key={n}
               id={id + "-" + i}
               type="button"
+              className="dropdown-option"
               role="option"
               aria-selected={i === current}
               tabIndex={-1}
@@ -136,7 +144,7 @@ function PlayerPicker({ name, roster, label, icon: Icon, change, Avatar }) {
             </button>
           ))}
           {!options.length && (
-            <small>
+            <small className="dropdown-empty">
               {query ? "No matching players" : "No players available"}
             </small>
           )}
@@ -154,7 +162,9 @@ const parseDay = (s) => new Date(s + "T12:00");
 function MatchDate({ day, setDay, time, setTime }) {
   const [expanded, toggle] = useState(false),
     [month, setMonth] = useState(parseDay(day));
-  const root = useRef(null);
+  const root = useRef(null),
+    opener = useRef(null),
+    calendarId = useId();
   const now = new Date(),
     today = dayString(now),
     yesterday = dayString(
@@ -180,7 +190,9 @@ function MatchDate({ day, setDay, time, setTime }) {
       onKeyDown={(e) => {
         if (expanded && e.key === "Escape") {
           e.preventDefault();
+          e.stopPropagation();
           toggle(false);
+          opener.current?.focus();
         }
       }}
     >
@@ -199,8 +211,10 @@ function MatchDate({ day, setDay, time, setTime }) {
       <div className="when-fields">
         <button
           type="button"
-          className="date-open"
+          className="date-open dropdown-trigger"
+          ref={opener}
           aria-expanded={expanded}
+          aria-controls={expanded ? calendarId : undefined}
           onClick={() => {
             setMonth(parseDay(day));
             toggle(!expanded);
@@ -213,7 +227,7 @@ function MatchDate({ day, setDay, time, setTime }) {
             month: "short",
             year: "numeric",
           })}
-          <ChevronsUpDown />
+          <ChevronDown className="dropdown-chevron" aria-hidden="true" />
         </button>
         <div>
           <input
@@ -227,7 +241,7 @@ function MatchDate({ day, setDay, time, setTime }) {
         </div>
       </div>
       {expanded && (
-        <div className="match-calendar">
+        <div className="match-calendar dropdown-panel" id={calendarId}>
           <div className="month">
             <button
               type="button"
@@ -406,15 +420,13 @@ export default function GameEntry({ roster, save, busy, manage, Avatar }) {
                 >
                   <Minus />
                 </button>
-                <select
-                  aria-label={side + " goals"}
+                <Dropdown
+                  label={side + " goals"}
                   value={scores[i]}
-                  onChange={(e) => score(i, +e.target.value)}
-                >
-                  {Array.from({ length: WIN_SCORE + 1 }, (_, n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>
+                  onChange={(value) => score(i, value)}
+                  options={scoreOptions}
+                  score
+                />
                 <button
                   type="button"
                   aria-label={"Add goal to " + side}

@@ -22,6 +22,7 @@ import {
   Activity,
   LockKeyhole,
   LogOut,
+  ListFilter,
 } from "lucide-react";
 import {
   roles,
@@ -35,7 +36,9 @@ import {
 import { Roster, Analytics } from "./analytics";
 import { playerReport } from "../lib/player.mjs";
 import GameEntry, { MemberName } from "./game-entry";
+import { Dropdown } from "./dropdown";
 const tabs = ["Rankings", "Games", "Players", "Stats", "Admin"];
+const gameFormats = ["All games", "Singles", "Doubles"].map((label) => ({ value: label, label }));
 const icons = [Medal, History, Users, ChartNoAxesCombined, ShieldCheck];
 const pct = (p) => (p.n ? Math.round((100 * p.w) / p.n) + "%" : "–");
 const date = (t) =>
@@ -876,11 +879,13 @@ export default function Dashboard() {
                 value={search}
                 onChange={(e) => find(e.target.value)}
               />
-              <select value={mode} onChange={(e) => filter(e.target.value)}>
-                {["All games", "Singles", "Doubles"].map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </select>
+              <Dropdown
+                label="Game format"
+                value={mode}
+                onChange={filter}
+                options={gameFormats}
+                icon={ListFilter}
+              />
             </div>
             {results(games)}
           </article>
