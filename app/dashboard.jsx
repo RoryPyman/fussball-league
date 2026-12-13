@@ -24,6 +24,7 @@ import {
   LogOut,
   ListFilter,
   StickyNote,
+  Scale,
 } from "lucide-react";
 import {
   roles,
@@ -32,6 +33,7 @@ import {
   examples,
   key,
   formatElo,
+  formatWinChance,
 } from "../lib/league.mjs";
 
 import { Roster, Analytics } from "./analytics";
@@ -40,9 +42,12 @@ import GameEntry from "./game-entry";
 import AdminPanel from "./admin";
 import { Dropdown } from "./dropdown";
 import { GameNote } from "./game-note";
-const tabs = ["Rankings", "Games", "Players", "Stats", "Admin"];
+import MatchupLab from "./matchup";
+const matchupTab = 4;
+const adminTab = 5;
+const tabs = ["Rankings", "Games", "Players", "Stats", "Matchups", "Admin"];
 const gameFormats = ["All games", "Singles", "Doubles"].map((label) => ({ value: label, label }));
-const icons = [Medal, History, Users, ChartNoAxesCombined, ShieldCheck];
+const icons = [Medal, History, Users, ChartNoAxesCombined, Scale, ShieldCheck];
 const pct = (p) => (p.n ? Math.round((100 * p.w) / p.n) + "%" : "–");
 const date = (t) =>
   new Date(t).toLocaleString("en-GB", {
@@ -133,10 +138,6 @@ function Modal({ title, close, children, player, game }) {
     </dialog>
   );
 }
-const matchPercent = new Intl.NumberFormat("en-GB", {
-  style: "percent",
-  maximumFractionDigits: 1,
-});
 function GameDetails({ game }) {
   const size = game.players.length / 2;
   const aWon = game.a > game.b;
@@ -192,8 +193,8 @@ function GameDetails({ game }) {
       <div className="split match-odds">
         <h3>Pre-match win probability</h3>
         <div>
-          <span>Team A <b>{matchPercent.format(chance[0])}</b></span>
-          <span>Team B <b>{matchPercent.format(chance[1])}</b></span>
+          <span>Team A <b>{formatWinChance(chance[0])}</b></span>
+          <span>Team B <b>{formatWinChance(chance[1])}</b></span>
         </div>
         <div className="ratio" aria-hidden="true">
           <i style={{ width: `${chance[0] * 100}%` }} />
@@ -240,13 +241,20 @@ function MyProfile({ displayName, save, busy }) {
     </form>
   );
 }
+const winDifference = new Intl.NumberFormat("en-GB", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+  signDisplay: "exceptZero",
+});
+
 function Profile({ p, matches }) {
-  const { recent, teammate, rival, streak, firstWon, closeWins, closeLosses } =
+  const { recent, teammate, rival, streak, firstWon, closeWins, closeLosses, form } =
     playerReport(p.name, matches);
   const defence = p.ratings[1].n,
     attack = p.ratings[2].n,
     doubles = attack + defence;
   const share = doubles ? Math.round((100 * defence) / doubles) : 0;
+  const versusExpected = form.actual - form.expected;
   return (
     <div className="personal">
       <div className="personal-strip">
@@ -275,6 +283,23 @@ function Profile({ p, matches }) {
             {p.gf} / {p.ga}
           </b>
         </div>
+      </div>
+      <div className="profile-form-stats">
+        <div className="profile-form-heading">
+          <h3><Activity aria-hidden="true" /> Form vs Expectations</h3>
+          <small>Last {form.games} {form.games === 1 ? "game" : "games"}</small>
+        </div>
+        <dl>
+          <div><dt>Actual wins</dt><dd>{form.actual}</dd></div>
+          <div><dt>Expected wins</dt><dd>{form.expected.toFixed(1)}</dd></div>
+          <div>
+            <dt>Wins vs expected</dt>
+            <dd className={Math.abs(versusExpected) < 0.05 ? "muted" : versusExpected > 0 ? "green" : "red"}>
+              {winDifference.format(versusExpected)}
+            </dd>
+          </div>
+        </dl>
+        <p>Expected wins add up your side’s Elo win chances before each game.</p>
       </div>
       <div className="wash-summary">
         <span>
@@ -376,7 +401,7 @@ export default function Dashboard() {
         if (body.status !== "approved") {
           open((current) => current === "log" ? null : current);
         }
-        if (!body.admin) go((current) => current === 4 ? 0 : current);
+        if (!body.admin) go((current) => current === adminTab ? 0 : current);
         err("");
         return body.status;
       }
@@ -715,17 +740,18 @@ export default function Dashboard() {
         <div className="wrap">
           {brand}
           <nav>
-            {tabs.slice(0, member && data.admin ? 5 : 4).map((t, i) => {
+            {tabs.slice(0, member && data.admin ? tabs.length : adminTab).map((t, i) => {
               const Icon = icons[i];
               return (
                 <button
                   key={t}
+                  aria-label={i === matchupTab ? "Matchup Lab" : undefined}
                   className={tab === i ? "active" : ""}
                   onClick={() => change(i)}
                 >
                   <Icon />
                   {t}
-                  {i === 4 &&
+                  {i === adminTab &&
                     data.members.some((m) => m.status === "pending") &&
                     " •"}
                 </button>
@@ -773,7 +799,7 @@ export default function Dashboard() {
 
         <div className="toolbar">
           <div className="title">
-            <h1>{tab === 0 ? "Leaderboards" : tabs[tab]}</h1>
+            <h1>{tab === 0 ? "Leaderboards" : tab === matchupTab ? "Matchup Lab" : tabs[tab]}</h1>
             {!tab && (
               <button
                 title="How Elo works"
@@ -785,7 +811,7 @@ export default function Dashboard() {
             )}
           </div>
           {guestView && <span className="sample">Sample data</span>}
-          {member && !data.games.length && tab !== 4 && (
+          {member && !data.games.length && tab !== adminTab && (
             <button
               className="sample"
               title={demo ? "Hide sample data" : "Show sample data"}
@@ -937,7 +963,14 @@ export default function Dashboard() {
             open={open}
           />
         )}
-        {tab === 4 && member && data.admin && (
+        {tab === matchupTab && (
+          <MatchupLab
+            key={demo ? "sample" : "league"}
+            names={demo ? people.map((player) => player.name) : data.roster ?? []}
+            people={people}
+          />
+        )}
+        {tab === adminTab && member && data.admin && (
           <AdminPanel data={data} save={save} busy={busy} />
         )}
       </main>
@@ -970,7 +1003,7 @@ export default function Dashboard() {
                 data.admin
                   ? () => {
                       open(null);
-                      change(4);
+                      change(adminTab);
                     }
                   : null
               }
