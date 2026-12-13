@@ -51,7 +51,7 @@ function Avatar({ name }) {
     </span>
   );
 }
-function Modal({ title, close, children, player }) {
+function Modal({ title, close, children, player, game }) {
   const ref = useRef();
   useEffect(() => {
     const el = ref.current;
@@ -65,9 +65,11 @@ function Modal({ title, close, children, player }) {
       className={
         player
           ? "player-sheet"
-          : title === "Log game"
-            ? "game-sheet"
-            : undefined
+          : game
+            ? "player-sheet match-sheet"
+            : title === "Log game"
+              ? "game-sheet"
+              : undefined
       }
       onCancel={close}
       onClick={(e) => {
@@ -91,6 +93,21 @@ function Modal({ title, close, children, player }) {
                 </small>
               </div>
             </div>
+          ) : game ? (
+            <div className="identity">
+              <span className="avatar" aria-hidden="true">
+                {game.players.length === 4 ? <Users /> : <User />}
+              </span>
+              <div>
+                <h2>{title}</h2>
+                <small>
+                  {game.players.length === 4 ? "Doubles" : "Singles"} ·{" "}
+                  <time dateTime={new Date(game.played).toISOString()}>
+                    {date(game.played)}
+                  </time>
+                </small>
+              </div>
+            </div>
           ) : (
             <h2>{title}</h2>
           )}
@@ -101,6 +118,93 @@ function Modal({ title, close, children, player }) {
         {children}
       </section>
     </dialog>
+  );
+}
+const matchPercent = new Intl.NumberFormat("en-GB", {
+  style: "percent",
+  maximumFractionDigits: 1,
+});
+function GameDetails({ game }) {
+  const size = game.players.length / 2;
+  const aWon = game.a > game.b;
+  const chance = [game.winChanceA, 1 - game.winChanceA];
+  const margin = Math.abs(game.a - game.b);
+  let result = game.upset === 0.5 ? "Even matchup" : "Favourite won";
+  if (game.upset < 0.5) result = "Upset";
+  else if (Math.min(game.a, game.b) === 0) result = "Clean sheet";
+  else if (margin === 1) result = "One-goal game";
+  return (
+    <div className="personal match-details">
+      <div className="match-scoreboard">
+        {[game.a, game.b].map((score, side) => {
+          const won = side === 0 ? aWon : !aWon;
+          return (
+            <div
+              className={won ? "match-side is-winner" : "match-side"}
+              key={side}
+            >
+              <div className="match-side-label">
+                <span>Team {side === 0 ? "A" : "B"}</span>
+                {won && (
+                  <span className="match-winner">
+                    <Trophy aria-hidden="true" /> Winner
+                  </span>
+                )}
+              </div>
+              <strong className="match-score">{score}</strong>
+              <ul className="match-lineup">
+                {game.players
+                  .slice(side * size, (side + 1) * size)
+                  .map((name, i) => (
+                    <li key={name}>
+                      <span aria-hidden="true"><Avatar name={name} /></span>
+                      <span>
+                        <b>{name}</b>
+                        {size === 2 && <small>{roles[1 + i]}</small>}
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+              <div className="match-rating">
+                <span>{game.preMatchElo[side]} pre-match Elo</span>
+                <b className={won ? "green" : "red"}>
+                  {won ? "+" : "−"}{game.delta} Elo{size === 2 ? " each" : ""}
+                </b>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="split match-odds">
+        <h3>Pre-match win probability</h3>
+        <div>
+          <span>Team A <b>{matchPercent.format(chance[0])}</b></span>
+          <span>Team B <b>{matchPercent.format(chance[1])}</b></span>
+        </div>
+        <div className="ratio" aria-hidden="true">
+          <i style={{ width: `${chance[0] * 100}%` }} />
+        </div>
+        <small>
+          {size === 2
+            ? "Uses each pair’s average pre-match Elo across attack and defence."
+            : "Uses each player’s pre-match singles Elo."}
+        </small>
+      </div>
+      <div className="personal-strip match-facts">
+        <div>
+          <small>Total goals</small>
+          <b>{game.a + game.b}</b>
+        </div>
+        <div>
+          <small>Winning margin</small>
+          <b>{margin}</b>
+        </div>
+        <div>
+          <small>Result</small>
+          <b>{result}</b>
+        </div>
+      </div>
+    </div>
   );
 }
 function Profile({ p, matches }) {
@@ -888,6 +992,7 @@ export default function Dashboard() {
       {modal && (
         <Modal
           player={profile}
+          game={detail}
           title={
             modal === "log"
               ? "Log game"
@@ -937,33 +1042,10 @@ export default function Dashboard() {
           {profile && <Profile p={profile} matches={matches} />}
           {detail && (
             <>
-              <p>
-                {date(detail.played)} ·{" "}
-                {detail.players.length === 4 ? "Doubles" : "Singles"}
-              </p>
-              {detail.players.map((n, i) => {
-                const a = i < detail.players.length / 2;
-                return (
-                  <div key={n} className="row line">
-                    <div>
-                      {n}
-                      <small>
-                        {detail.players.length === 2
-                          ? "Singles"
-                          : roles[1 + (i % 2)]}{" "}
-                        · Team {a ? "A" : "B"} · {a ? detail.a : detail.b} goals
-                      </small>
-                    </div>
-                    <b>
-                      {(a === detail.a > detail.b ? "+" : "−") + detail.delta}{" "}
-                      Elo
-                    </b>
-                  </div>
-                );
-              })}
+              <GameDetails game={detail} />
               {member && !demo && (data.admin || detail.mine) && (
                 <button
-                  className="red wide"
+                  className="red match-delete"
                   disabled={busy}
                   onClick={() => {
                     if (
