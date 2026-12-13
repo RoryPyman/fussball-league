@@ -1,6 +1,6 @@
 ﻿import assert from "node:assert/strict";
 import { test } from "node:test";
-import { league, valid, examples } from "./lib/league.mjs";
+import { league, valid, examples, formatElo } from "./lib/league.mjs";
 const match = {
   id: "a".repeat(36),
   players: ["A", "B", "C", "D"],
@@ -25,8 +25,11 @@ test("upset pays more and replay is deterministic", () => {
   const win = { ...match, players: ["A", "C"] };
   const lose = { ...win, a: 0, b: 8 };
   const { people, matches } = league([match, win, lose]);
-  assert.equal(matches[0].delta, 17);
-  assert.equal(people[0].ratings[0].elo, 999);
+  assert.equal(matches[0].delta, 17.5);
+  assert.equal(people[0].ratings[0].elo, 998.5);
+  assert.equal(formatElo(people[0].ratings[0].elo), "998.5");
+  assert.equal(formatElo(1000), "1000.0");
+  assert.equal(formatElo(1017.45), "1017.5");
   assert.equal(people[0].best, 2);
   assert.equal(people[0].run, 0);
   assert.equal(league([match, lose]).people[0].ratings[0].elo, 984);
@@ -41,7 +44,7 @@ test("match probabilities use the active lineups’ ratings before the result", 
   assert.deepEqual(second.preMatchElo, [1016, 984]);
   assert.ok(second.winChanceA > 0.5);
   assert.equal(second.upset, 1 - second.winChanceA);
-  assert.equal(second.delta, Math.round(32 * second.winChanceA));
+  assert.equal(second.delta, 17.5);
 });
 test("validation", () => {
   assert.ok(valid(match, 1));
@@ -59,8 +62,8 @@ test("each role conserves total Elo", () => {
   const { people } = league(examples(Date.now()));
   for (let i = 0; i < 3; i++)
     assert.equal(
-      people.reduce((s, p) => s + p.ratings[i].elo, 0),
-      people.length * 1000,
+      people.reduce((s, p) => s + Math.round(p.ratings[i].elo * 10), 0),
+      people.length * 10000,
     );
 });
 import { trend, activity } from "./lib/trends.mjs";
@@ -78,7 +81,7 @@ test("chart dates and cumulative win rates stay position-specific", () => {
   ]);
   assert.deepEqual(trend(a.ratings[1], false), [
     { time: 1, value: 1016 },
-    { time: 7, value: 999 },
+    { time: 7, value: 998.5 },
   ]);
   assert.deepEqual(trend(a.ratings[2], true), [{ time: 9, value: 100 }]);
   assert.deepEqual(activity(people, "Doubles")[0], {
@@ -164,7 +167,7 @@ test("today uses London midnight, sums all results, and ignores idle roles", () 
   ];
   const { people } = league(games, now);
   const a = people[0];
-  assert.equal(a.ratings[1].today, a.ratings[1].elo - 1016);
+  assert.equal(a.ratings[1].today, -4.3);
   assert.equal(a.ratings[2].today, null);
   assert.equal(league(games, now + 86400000).people[0].ratings[1].today, null);
   assert.equal(a.whitewashWins, 2);

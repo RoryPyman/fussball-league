@@ -23,7 +23,14 @@ import {
   LockKeyhole,
   LogOut,
 } from "lucide-react";
-import { roles, rankOrder, league, examples, key } from "../lib/league.mjs";
+import {
+  roles,
+  rankOrder,
+  league,
+  examples,
+  key,
+  formatElo,
+} from "../lib/league.mjs";
 
 import { Roster, Analytics } from "./analytics";
 import { playerReport } from "../lib/player.mjs";
@@ -166,9 +173,10 @@ function GameDetails({ game }) {
                   ))}
               </ul>
               <div className="match-rating">
-                <span>{game.preMatchElo[side]} pre-match Elo</span>
+                <span>{formatElo(game.preMatchElo[side])} pre-match Elo</span>
                 <b className={won ? "green" : "red"}>
-                  {won ? "+" : "−"}{game.delta} Elo{size === 2 ? " each" : ""}
+                  {won ? "+" : "−"}{formatElo(game.delta)} Elo
+                  {size === 2 ? " each" : ""}
                 </b>
               </div>
             </div>
@@ -306,7 +314,7 @@ function Profile({ p, matches }) {
           <div>
             <b className={g.delta > 0 ? "green" : "red"}>
               {g.delta > 0 ? "+" : ""}
-              {g.delta} Elo
+              {formatElo(g.delta)} Elo
             </b>
             <small>
               {new Date(g.played).toLocaleDateString("en-GB", {
@@ -461,7 +469,7 @@ export default function Dashboard() {
                   </button>
                 </td>
                 <td>
-                  <strong>{r.elo}</strong>
+                  <strong>{formatElo(r.elo)}</strong>
                   {r.today !== null && (
                     <small
                       title="Today's Elo change · UK time"
@@ -470,7 +478,7 @@ export default function Dashboard() {
                       }
                     >
                       {r.today > 0 ? "+" : r.today === 0 ? "±" : ""}
-                      {r.today}
+                      {formatElo(r.today)}
                     </small>
                   )}
                 </td>
@@ -665,7 +673,7 @@ export default function Dashboard() {
         holders.length
           ? { name: holders.map((r) => r.name).join(", "), peak }
           : null,
-        (r) => r.peak,
+        (r) => formatElo(r.peak),
       ];
     }),
   ];
@@ -1028,8 +1036,8 @@ export default function Dashboard() {
               </p>
               <p>
                 Each player gains or loses 32 × the winners’ predicted loss
-                probability, rounded to at least one point. The margin doesn’t
-                affect Elo.
+                probability, rounded to one decimal place with a minimum of one
+                point. The margin doesn’t affect Elo.
               </p>
               <p>
                 Changes show today’s net Elo in this role since midnight UK
