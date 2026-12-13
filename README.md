@@ -2,15 +2,59 @@
 
 Private table football standings with a public sign-in page. Built with React, Vinext, Cloudflare Workers and D1 on OpenAI Sites.
 
-## Running locally
+## Development
 
-Use Node 22.15+ and npm. Run `npm ci` and `npm run build`. Apply each SQL file in drizzle in ascending order using the following command, replacing the path for each file.
+### Prerequisites
 
+- Node.js 22.13 or later
+- npm
+
+### Install and initialize the local database
+
+Install the locked dependencies and build once to generate the local Wrangler configuration:
+
+```sh
+npm ci
+npm run build
 ```
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_games.sql
+
+Apply the SQL migrations to the local D1 database in filename order. This creates the tables in `.wrangler/state`; the database is local to this checkout.
+
+```sh
+for file in drizzle/*.sql; do
+  node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js \
+    d1 execute DB --local --config dist/server/wrangler.json \
+    --persist-to .wrangler/state --file "$file"
+done
 ```
 
-For a loopback-only preview put LOCAL_PREVIEW=true and ADMIN_EMAIL=owner@example.test on separate lines in .dev.vars. Run `npm run dev`. Run `node --test league.test.mjs` for rating tests.
+### Start the development server
+
+Create a `.dev.vars` file in the repository root with loopback-only preview credentials:
+
+```dotenv
+LOCAL_PREVIEW=true
+ADMIN_EMAIL=owner@example.test
+```
+
+The local preview uses this example email and does not require an external sign-in provider. `LOCAL_PREVIEW` is accepted only for requests to `localhost` or `127.0.0.1`; never set it in production.
+
+Start the app:
+
+```sh
+npm run dev
+```
+
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173). The dev server supports hot reloading. Stop it with Ctrl+C.
+
+### Tests and production build
+
+```sh
+node --test league.test.mjs
+npm run build
+```
+
+Identity tests can be run with `node --test identity.test.mjs league.test.mjs`.
 
 ## Deployment
 
