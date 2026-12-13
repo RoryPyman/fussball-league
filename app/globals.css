@@ -1411,3 +1411,124 @@ p {
   font-weight: 700;
   text-decoration: underline;
 }
+
+.match-sheet .identity .avatar svg {
+  width: 23px;
+  height: 23px;
+}
+.match-sheet [role="alert"] {
+  margin: 14px 20px 0;
+}
+.match-details {
+  padding-top: 16px;
+  padding-bottom: 14px;
+}
+.match-scoreboard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.match-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #f8f5ef;
+}
+.match-side.is-winner {
+  border-color: #a3c8b4;
+  background: #e9f3e9;
+}
+.match-side-label,
+.match-rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px 8px;
+  font-size: 0.78rem;
+  color: var(--dim);
+}
+.match-side-label {
+  font-weight: 750;
+}
+.match-winner {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--jade);
+}
+.match-winner svg {
+  width: 13px;
+  height: 13px;
+}
+.match-score {
+  font: italic 700 clamp(3.25rem, 11vw, 4.75rem)/0.94 var(--head);
+  margin: 3px 0 12px;
+}
+.is-winner .match-score {
+  color: var(--jade);
+}
+.match-lineup {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 11px;
+}
+.match-lineup li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.18;
+}
+.match-lineup .avatar {
+  width: 26px;
+  height: 26px;
+  font-size: 0.66rem;
+}
+.match-lineup b {
+  font-size: 0.88rem;
+}
+.match-lineup small {
+  margin-top: 2px;
+}
+.match-rating {
+  padding-top: 8px;
+  margin-top: auto;
+  border-top: 1px solid #bdc9bd;
+}
+.match-odds h3 {
+  margin: 0 0 7px;
+}
+.match-odds b {
+  font-size: 1.05rem;
+}
+.match-odds .ratio {
+  height: 9px;
+  margin: 5px 0 7px;
+}
+.match-facts {
+  border: 0;
+  padding-bottom: 0;
+}
+.match-delete {
+  margin: 0 20px 16px auto;
+  padding: 6px 0;
+  font-size: 0.85rem;
+}
+@media (max-width: 425px) {
+  .match-details {
+    padding-inline: 14px;
+  }
+  .match-side {
+    padding: 9px;
+  }
+  .match-lineup {
+    gap: 7px;
+  }
+}

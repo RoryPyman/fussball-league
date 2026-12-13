@@ -31,6 +31,18 @@ test("upset pays more and replay is deterministic", () => {
   assert.equal(people[0].run, 0);
   assert.equal(league([match, lose]).people[0].ratings[0].elo, 984);
 });
+test("match probabilities use the active lineups’ ratings before the result", () => {
+  const singles = { ...match, players: ["A", "C"] };
+  const rematch = { ...match, a: 6, b: 8 };
+  const { matches: [second, first] } = league([singles, match, rematch]);
+
+  assert.deepEqual(first.preMatchElo, [1000, 1000]);
+  assert.equal(first.winChanceA, 0.5);
+  assert.deepEqual(second.preMatchElo, [1016, 984]);
+  assert.ok(second.winChanceA > 0.5);
+  assert.equal(second.upset, 1 - second.winChanceA);
+  assert.equal(second.delta, Math.round(32 * second.winChanceA));
+});
 test("validation", () => {
   assert.ok(valid(match, 1));
   for (const change of [
