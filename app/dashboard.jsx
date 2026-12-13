@@ -219,7 +219,7 @@ function Profile({ p, matches }) {
 export default function Dashboard() {
   const [data, set] = useState(null),
     [tab, go] = useState(0),
-    [role, choose] = useState(1),
+    [role, choose] = useState(3),
     [modal, open] = useState(null),
     [error, err] = useState(""),
     [busy, spin] = useState(false),
@@ -300,25 +300,58 @@ export default function Dashboard() {
     role ? p.ratings[1].n + p.ratings[2].n : p.ratings[0].n,
   );
   function board(index) {
-    const Icon = [User, Shield, Swords][index];
+    const overall = index === 3;
+    const label = overall ? "Overall" : roles[index];
+    const Icon = overall ? Handshake : [User, Shield, Swords][index];
     const ranked = people
-      .map((p) => p.ratings[index])
+      .map((p) =>
+        overall
+          ? {
+              ...p.doubles,
+              name: p.name,
+              elo: (p.ratings[1].elo + p.ratings[2].elo) / 2,
+              today:
+                p.ratings[1].today === null && p.ratings[2].today === null
+                  ? null
+                  : ((p.ratings[1].today ?? 0) +
+                      (p.ratings[2].today ?? 0)) /
+                    2,
+              form: p.ratings
+                .slice(1)
+                .flatMap((r) =>
+                  r.times.map((time, i) => ({ time, result: r.form[i] })),
+                )
+                .sort((a, b) => a.time - b.time)
+                .slice(-5)
+                .map((game) => game.result),
+            }
+          : p.ratings[index],
+      )
       .filter((r) => r.n)
       .sort(rankOrder);
     return (
       <article
         key={index}
-        className={"board role" + index + (role === index ? " selected" : "")}
+        className={
+          "board" +
+          (overall ? " overall" : " role" + index) +
+          (role === index ? " selected" : "")
+        }
       >
         <div className="banner">
           <Icon />
-          <h2>{roles[index]}</h2>
+          <h2>{label}</h2>
           <span>
             {ranked.length} {ranked.length === 1 ? "player" : "players"}
           </span>
-          <img src={index === 2 ? "/striker.svg" : "/keeper.svg"} alt="" />
+          {!overall && (
+            <img
+              src={index === 2 ? "/striker.svg" : "/keeper.svg"}
+              alt=""
+            />
+          )}
         </div>
-        <table aria-label={roles[index] + " Elo rankings"}>
+        <table aria-label={label + " Elo rankings"}>
           <thead>
             <tr>
               {["#", "Player", "Elo", "P", "Win %", "Last 5"].map((h) => (
@@ -327,7 +360,9 @@ export default function Dashboard() {
                     h === "P"
                       ? "Games played"
                       : h === "Elo"
-                        ? "Elo and today’s change (UK time)"
+                        ? overall
+                          ? "Average of Defence and Attack Elo"
+                          : "Elo and today’s change (UK time)"
                         : undefined
                   }
                   key={h}
@@ -651,24 +686,26 @@ export default function Dashboard() {
           <>
             {!!role && (
               <div className="positions">
-                {[1, 2].map((i) => (
+                {[3, 1, 2].map((i) => (
                   <button
                     key={i}
                     aria-pressed={role === i}
                     className={role === i ? "current" : ""}
                     onClick={() => choose(i)}
                   >
-                    {roles[i]}
-                    <img
-                      src={i === 1 ? "/keeper.svg" : "/striker.svg"}
-                      alt=""
-                    />
+                    {i === 3 ? "Overall" : roles[i]}
+                    {i !== 3 && (
+                      <img
+                        src={i === 1 ? "/keeper.svg" : "/striker.svg"}
+                        alt=""
+                      />
+                    )}
                   </button>
                 ))}
               </div>
             )}
             <div className={role ? "boards" : "solo"}>
-              {(role ? [1, 2] : [0]).map(board)}
+              {(role ? [3, 1, 2] : [0]).map(board)}
             </div>
             <div className={role ? "below" : "solo below"}>
               <article>
