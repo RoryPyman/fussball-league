@@ -6,7 +6,7 @@ import { Autocomplete } from "@base-ui/react/autocomplete";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { key } from "../lib/league.mjs";
 
-export function Dropdown({ label, value, onChange, options, icon: Icon, score }) {
+export function Dropdown({ label, value, onChange, options, icon: Icon, score, placeholder }) {
   const [container, setContainer] = useState(null);
   const bindTrigger = useCallback((node) => {
     if (node) setContainer(node.closest("dialog"));
@@ -19,7 +19,7 @@ export function Dropdown({ label, value, onChange, options, icon: Icon, score })
         className={score ? "dropdown-trigger score-trigger" : "dropdown-trigger"}
       >
         {Icon && <Icon className="dropdown-symbol" aria-hidden="true" />}
-        <Select.Value className="dropdown-value" />
+        <Select.Value className="dropdown-value" placeholder={placeholder} />
         <Select.Icon className="dropdown-chevron">
           <ChevronDown aria-hidden="true" />
         </Select.Icon>
