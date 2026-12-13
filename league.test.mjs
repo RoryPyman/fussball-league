@@ -21,6 +21,22 @@ test("only active doubles positions change", () => {
   );
   assert.equal(pairs[0].clean, 1);
 });
+test("overall doubles Elo averages both position ratings", () => {
+  const { people } = league([
+    match,
+    {
+      ...match,
+      played: 2,
+      players: ["C", "A", "D", "B"],
+      a: 0,
+      b: 8,
+    },
+  ]);
+  const a = people.find((p) => p.name === "A");
+  assert.notEqual(a.ratings[1].elo, a.ratings[2].elo);
+  assert.equal(a.doubles.elo, (a.ratings[1].elo + a.ratings[2].elo) / 2);
+  assert.equal(a.doubles.n, 2);
+});
 test("upset pays more and replay is deterministic", () => {
   const win = { ...match, players: ["A", "C"] };
   const lose = { ...win, a: 0, b: 8 };
