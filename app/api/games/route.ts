@@ -1,5 +1,5 @@
 ﻿import { env } from "cloudflare:workers";
-import { valid, key } from "../../../lib/league.mjs";
+import { valid, key, MAX_GAME_NOTE_LENGTH } from "../../../lib/league.mjs";
 import { verifiedIdentity } from "../../../lib/identity.mjs";
 import { changeMemberEmail, changePlayerName, gameAuthor, playerNames } from "../../../lib/members.mjs";
 export const dynamic = "force-dynamic";
@@ -9,6 +9,11 @@ const reply = (data: unknown, status = 200) =>
     headers: { "Cache-Control": "private, no-store" },
   });
 const ownerEmail = () => env.ADMIN_EMAIL?.trim().toLowerCase();
+const gameNote = (value: unknown) =>
+  typeof value === "string" && value.trim().length <= MAX_GAME_NOTE_LENGTH
+    ? value.trim()
+    : null;
+const invalidNote = () => reply({ error: `Use up to ${MAX_GAME_NOTE_LENGTH} characters for a game note.` }, 400);
 
 async function access(req: Request) {
   const preview =
@@ -76,11 +81,11 @@ export async function GET(req: Request) {
     : [];
   const roster = (
     await env.DB.prepare(
-      "SELECT name FROM roster JOIN members USING (email) WHERE status='approved' ORDER BY name_key",
-    ).all<{ name: string }>()
-  ).results.map((r) => r.name);
+      "SELECT roster.name,roster.email FROM roster JOIN members USING (email) WHERE status='approved' ORDER BY name_key",
+    ).all<{ name: string; email: string }>()
+  ).results;
   const { results } = await env.DB.prepare(
-    "SELECT id,played,players,a,b,author IN (?,?) AS mine FROM games ORDER BY played,rowid",
+    "SELECT id,played,players,a,b,note,author IN (?,?) AS mine FROM games ORDER BY played,rowid",
   )
     .bind(user, author)
     .all();
@@ -88,7 +93,8 @@ export async function GET(req: Request) {
   return reply({
     ...me,
     members,
-    roster,
+    roster: roster.map((player) => player.name),
+    displayName: roster.find((player) => player.email === me.email)?.name ?? "",
     games: results.map((g) => ({
       ...g,
       players: (JSON.parse(String(g.players)) as string[]).map(
@@ -111,11 +117,28 @@ export async function POST(req: Request) {
     return reply({});
   }
   if (status !== "approved") return reply({}, 403);
+  if (g.action === "profile-name") {
+    const error = await changePlayerName(env.DB, email, g.name, { requireApproved: true });
+    return error ? reply({ error: error.message }, error.status) : reply({});
+  }
   if (["membership", "role", "name", "link", "email"].includes(g.action)) {
     if (!admin || typeof g.email !== "string") return reply({}, 403);
     return changeMembership(g, email);
   }
   if (typeof g.id !== "string") return reply({}, 400);
+  if (g.action === "game-note") {
+    const note = gameNote(g.note);
+    const previous = gameNote(g.previous);
+    if (note === null || previous === null) return invalidNote();
+    const result = await env.DB.prepare(`UPDATE games SET note=?
+      WHERE id=? AND (note=? OR note=?) AND (author IN (?,?) OR ?=1)
+      AND EXISTS (SELECT 1 FROM members WHERE email=? AND status='approved')`)
+      .bind(note, g.id, previous, note, user, author, +admin, email)
+      .run();
+    return result.meta.changes
+      ? reply({})
+      : reply({ error: "The note changed or you don’t have permission to edit it. Refresh and try again." }, 409);
+  }
   if (g.remove) {
     const result = await env.DB.prepare(
       "DELETE FROM games WHERE id=? AND (author IN (?,?) OR ?=1)",
@@ -125,10 +148,12 @@ export async function POST(req: Request) {
     return reply({}, result.meta.changes ? 200 : 404);
   }
   if (!valid(g, Date.now())) return reply({}, 400);
+  const note = gameNote(g.note === undefined ? "" : g.note);
+  if (note === null) return invalidNote();
   // Check the entire lineup and membership at the instant of insertion.
   const result = await env.DB.prepare(
-    `INSERT OR IGNORE INTO games (id,played,players,a,b,author)
-    SELECT ?,?,?,?,?,?
+    `INSERT OR IGNORE INTO games (id,played,players,a,b,author,note)
+    SELECT ?,?,?,?,?,?,?
     WHERE EXISTS (SELECT 1 FROM members WHERE email=? AND status='approved')
     AND (SELECT count(*) FROM roster JOIN members USING(email)
       WHERE status='approved' AND name IN (SELECT value FROM json_each(?)))=?`,
@@ -140,6 +165,7 @@ export async function POST(req: Request) {
       g.a,
       g.b,
       author,
+      note,
       email,
       JSON.stringify(g.players),
       g.players.length,
@@ -164,7 +190,7 @@ async function changeMembership(g: any, actor: string) {
   const target = g.email.trim().toLowerCase();
   if (!target) return reply({}, 400);
   if (g.action === "name" || g.action === "link") {
-    const error = await changePlayerName(env.DB, target, g.name, g.action === "link");
+    const error = await changePlayerName(env.DB, target, g.name, { linking: g.action === "link" });
     return error ? reply({ error: error.message }, error.status) : reply({});
   }
   const owner = ownerEmail();

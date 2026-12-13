@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { key, validScore, WIN_SCORE } from "../lib/league.mjs";
 import { Dropdown } from "./dropdown";
+import { GameNoteField } from "./game-note";
 
 const scoreOptions = Array.from({ length: WIN_SCORE + 1 }, (_, value) => ({
   value,
@@ -306,6 +307,7 @@ export default function GameEntry({ roster, save, busy, manage, Avatar }) {
   const [doubles, setDoubles] = useState(true),
     [names, setNames] = useState(["", "", "", ""]),
     [scores, setScores] = useState([0, 0]),
+    [note, setNote] = useState(""),
     [message, warn] = useState("");
   const [day, setDay] = useState(() => dayString(new Date())),
     [time, setTime] = useState(() => timeString(new Date())),
@@ -332,7 +334,7 @@ export default function GameEntry({ roster, save, busy, manage, Avatar }) {
     if (!Number.isFinite(played) || played > Date.now())
       return warn("Choose a match time that isn’t in the future.");
     warn("");
-    save({ id, players, played, a: scores[0], b: scores[1] });
+    save({ id, players, played, a: scores[0], b: scores[1], note });
   }
   return (
     <form className="game-entry" onSubmit={submit}>
@@ -362,7 +364,7 @@ export default function GameEntry({ roster, save, busy, manage, Avatar }) {
               Manage roster
             </button>
           ) : (
-            "Ask your admin to set names for approved players."
+            "Approved players can add their display names in My profile."
           )}
         </div>
       )}
@@ -451,6 +453,7 @@ export default function GameEntry({ roster, save, busy, manage, Avatar }) {
         })}
       </div>
       <MatchDate day={day} setDay={setDay} time={time} setTime={setTime} />
+      <GameNoteField value={note} onChange={setNote} />
       {message && <p role="alert">{message}</p>}
       <button
         className="primary wide"
