@@ -20,7 +20,7 @@ import {
   User,
   ChevronRight,
 } from "lucide-react";
-import { roles, key } from "../lib/league.mjs";
+import { roles, key, formatElo } from "../lib/league.mjs";
 import { trend, activity, partnerships } from "../lib/trends.mjs";
 
 const colors = ["#007c65", "#e25027", "#7450cb", "#1775bc", "#b32d73"];
@@ -37,7 +37,7 @@ function Spark({ r }) {
     span = Math.max(1, Math.max(...a) - lo);
   return (
     <span className="spark">
-      <b>{r.elo}</b>
+      <b>{formatElo(r.elo)}</b>
       <svg viewBox="0 0 62 24" aria-label={"Recent Elo history for " + r.name}>
         <polyline
           fill="none"
@@ -218,7 +218,7 @@ function Plot({ series, rate, games }) {
   const first = times[0],
     last = times.at(-1),
     range = last - first || 1;
-  const left = 40,
+  const left = games || rate ? 40 : 51,
     right = width - 14,
     bottom = 191,
     top = 14;
@@ -241,7 +241,7 @@ function Plot({ series, rate, games }) {
   const min = games || rate ? 0 : Math.floor((low - 5) / step) * step;
   const max = rate ? 100 : min + step * 4;
   const y = (v) => bottom - ((v - min) / (max - min)) * (bottom - top);
-  const format = (v) => String(v) + (rate ? "%" : "");
+  const format = (v) => (games ? String(v) : rate ? v + "%" : formatElo(v));
   const ticks = Math.min(times.length, width < 435 ? 3 : 5);
   const time =
     cursor === null ? null : times[Math.min(times.length - 1, cursor)];
@@ -597,7 +597,7 @@ function Compare({ people }) {
               >
                 <i style={{ background: colors[i] }} />
                 {r.name}
-                <b>{games ? r.n : rate ? percentage(r) : r.elo}</b>
+                <b>{games ? r.n : rate ? percentage(r) : formatElo(r.elo)}</b>
                 {selected.length > 1 && <X />}
               </button>
             ))}
