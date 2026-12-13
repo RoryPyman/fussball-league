@@ -24,7 +24,7 @@ export function Dropdown({ label, value, onChange, options, icon: Icon, score })
           <ChevronDown aria-hidden="true" />
         </Select.Icon>
       </Select.Trigger>
-      <Select.Portal container={container}>
+      <Select.Portal container={container ?? undefined}>
         <Select.Positioner
           className="dropdown-positioner"
           align="start"
