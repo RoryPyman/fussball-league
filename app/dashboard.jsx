@@ -35,7 +35,8 @@ import {
 
 import { Roster, Analytics } from "./analytics";
 import { playerReport } from "../lib/player.mjs";
-import GameEntry, { MemberName } from "./game-entry";
+import GameEntry from "./game-entry";
+import AdminPanel from "./admin";
 import { Dropdown } from "./dropdown";
 const tabs = ["Rankings", "Games", "Players", "Stats", "Admin"];
 const gameFormats = ["All games", "Singles", "Doubles"].map((label) => ({ value: label, label }));
@@ -353,8 +354,8 @@ export default function Dashboard() {
         set(body);
         if (body.status !== "approved") {
           open((current) => current === "log" ? null : current);
-          go((current) => current === 4 ? 0 : current);
         }
+        if (!body.admin) go((current) => current === 4 ? 0 : current);
         err("");
         return body.status;
       }
@@ -905,103 +906,7 @@ export default function Dashboard() {
           />
         )}
         {tab === 4 && member && data.admin && (
-          <article>
-            <section>
-              <h2>League access</h2>
-              <p>
-                Signed in as {data.email}. Share the site link for colleagues to
-                request access. Set a unique display name for each approved
-                member, including yourself, to make them available in Log game.
-                Use the same spelling as any existing results. Names lock after
-                the first game.
-              </p>
-              <button
-                className="primary"
-                onClick={async (e) => {
-                  const el = e.currentTarget;
-                  try {
-                    await navigator.clipboard.writeText(location.origin);
-                    el.textContent = "Link copied";
-                  } catch {
-                    window.prompt("Copy this link", location.origin);
-                  }
-                }}
-              >
-                Copy join link
-              </button>
-              {["pending", "approved", "declined"].map((s) => (
-                <div key={s}>
-                  <h3>
-                    {
-                      {
-                        pending: "Join requests",
-                        approved: "Members",
-                        declined: "Declined or removed",
-                      }[s]
-                    }
-                  </h3>
-                  {!data.members.some((m) => m.status === s) && <p>None</p>}
-                  {data.members
-                    .filter((m) => m.status === s)
-                    .map((m) => (
-                      <div className="row line" key={m.email}>
-                        <div className="member-info">
-                          {m.email}
-                          {m.email === data.email && " (you)"}
-                          {s === "approved" && (
-                            <MemberName
-                              member={m}
-                              save={save}
-                              busy={busy}
-                              locked={
-                                !!m.name &&
-                                data.games.some((g) =>
-                                  g.players.includes(m.name),
-                                )
-                              }
-                            />
-                          )}
-                        </div>
-                        {m.email !== data.email && (
-                          <div className="row">
-                            {["approved", "declined"]
-                              .filter((v) => v !== s)
-                              .map((v) => (
-                                <button
-                                  className={v === "approved" ? "green" : "red"}
-                                  disabled={busy}
-                                  key={v}
-                                  onClick={() => {
-                                    if (
-                                      confirm(
-                                        (v === "approved" ? "Grant" : "Deny") +
-                                          " league access for " +
-                                          m.email +
-                                          "?",
-                                      )
-                                    )
-                                      save({
-                                        action: "membership",
-                                        email: m.email,
-                                        status: v,
-                                      });
-                                  }}
-                                >
-                                  {v === "approved"
-                                    ? "Approve"
-                                    : s === "pending"
-                                      ? "Decline"
-                                      : "Remove"}
-                                </button>
-                              ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                </div>
-              ))}
-            </section>
-          </article>
+          <AdminPanel data={data} save={save} busy={busy} />
         )}
       </main>
       {modal && (

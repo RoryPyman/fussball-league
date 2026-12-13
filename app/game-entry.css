@@ -80,8 +80,7 @@
 .when-head,
 .when-fields > div,
 .month,
-.quick-days,
-.member-name {
+.quick-days {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -300,29 +299,6 @@
 .game-entry .primary {
   margin-top: 15px;
   padding: 11px;
-}
-.member-name {
-  margin-top: 6px;
-  flex-wrap: wrap;
-  font-size: 0.9rem;
-}
-.member-name input {
-  margin: 0;
-  width: 200px;
-  font-size: 0.9rem;
-  padding: 7px;
-}
-.member-name button {
-  padding: 5px;
-  font-size: 0.84rem;
-}
-.member-info {
-  font-size: 0.92rem;
-  color: var(--dim);
-  min-width: 0;
-}
-.member-info b {
-  color: var(--ink);
 }
 @media (max-width: 520px) {
   .game-entry {
