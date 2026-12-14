@@ -708,7 +708,7 @@ function BarList({ people, open }) {
     </article>
   );
 }
-export function Analytics({ people, stats, teams, upset, results, open }) {
+export function Analytics({ people, stats, teams, upset, results, open, showChemistry }) {
   if (!people.length)
     return (
       <article className="blank">
@@ -744,7 +744,7 @@ export function Analytics({ people, stats, teams, upset, results, open }) {
           </>
         )}
       </article>
-      <Partnerships teams={teams} />
+      <Partnerships teams={teams} showChemistry={showChemistry} />
     </div>
   );
 }
@@ -756,7 +756,7 @@ const partnershipColumns = [
   ["rate", "Win %", false],
 ];
 
-function Partnerships({ teams }) {
+function Partnerships({ teams, showChemistry }) {
   const [filters, setFilters] = useState(["", ""]);
   const [all, expand] = useState(false);
   const [sort, setSort] = useState({ column: "wins", ascending: false });
@@ -775,9 +775,9 @@ function Partnerships({ teams }) {
         <small aria-live="polite">
           {rows.length} {rows.length === 1 ? "pair" : "pairs"}
         </small>
-        {searching && (
+        {searching ? (
           <button onClick={() => setFilters(["", ""])}>Clear</button>
-        )}
+        ) : <button onClick={showChemistry}>Chemistry</button>}
       </h2>
       <div className="partner-tools">
         {["Defence", "Attack"].map((role, i) => {

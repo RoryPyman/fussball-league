@@ -4,6 +4,7 @@ import "./game-entry.css";
 import "./dropdown.css";
 import "./admin.css";
 import "./matchup.css";
+import "./chemistry.css";
 export const metadata = {
   title: "Fußball League",
   description:

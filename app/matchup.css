@@ -84,6 +84,17 @@
 .matchup-slot .dropdown-trigger {
   width: 100%;
 }
+.team-chemistry {
+  margin-top: 12px;
+  padding-top: 9px;
+  border-top: 1px solid #19382b24;
+  font-size: .875rem;
+}
+.team-chemistry span {
+  display: block;
+  margin-top: 2px;
+  font-size: .82rem;
+}
 .matchup-swap {
   margin-top: 10px;
   color: inherit;

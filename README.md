@@ -77,3 +77,9 @@ Leaderboard changes are the net Elo gained or lost since midnight in Europe/Lond
 Time at number one includes elapsed time between games and from the latest result to now. Each role is ranked by Elo, then wins. Players tied on both receive the full interval. The combined doubles column uses the average of attack and defence Elo, including 1000 for any unplayed role, and total doubles wins as the tiebreaker. This comparison does not change the ratings used in games.
 
 Game counts and whitewashes credit each participating player. Whitewashes require an exact 8–0 score. The Games chart shows cumulative appearances, and the games ranking counts tied players equally.
+
+## Partnership chemistry
+
+In Stats, open Chemistry to compare doubles pairs by position. Each game contributes the outcome (1 for a win, 0 for a loss) minus that team's pre-match Elo win probability. The running total uses unrounded probabilities. The per-10 figure is ten times the total divided by games together. These are descriptive comparisons and have no effect on Elo or Matchup Lab predictions.
+
+The typical wins range uses the 5th and 95th percentiles of the Poisson binomial distribution given the recorded chances, treating games as independent. Above 500 games it uses a normal approximation. Shared opponents, repeated lineups and changing ratings can introduce dependence. Five games is a display threshold for the small sample warning, not a significance test.

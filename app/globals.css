@@ -1726,3 +1726,13 @@ p {
     gap: 7px;
   }
 }
+@media (max-width: 380px) {
+  header .primary svg { display: none; }
+  header .brand { gap: 4px; font-size: 1.22rem; }
+  header .primary { padding-inline: 8px; }
+  header nav { column-gap: 2px; }
+}
+@media (max-width: 345px) {
+  header .brand img { display: none; }
+  header nav button { font-size: .75rem; }
+}

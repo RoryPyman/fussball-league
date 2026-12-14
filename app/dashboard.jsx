@@ -46,6 +46,7 @@ import AdminPanel from "./admin";
 import { Dropdown } from "./dropdown";
 import { GameNote } from "./game-note";
 import MatchupLab from "./matchup";
+import Chemistry from "./chemistry";
 const matchupTab = 4;
 const adminTab = 5;
 const overallRole = 3;
@@ -517,6 +518,7 @@ export default function Dashboard() {
   const [data, set] = useState(null),
     [guestView, setGuestView] = useState(false),
     [tab, go] = useState(0),
+    [chemistry, setChemistry] = useState(false),
     [role, choose] = useState(doublesRoles[0]),
     [modal, open] = useState(null),
     [error, err] = useState(""),
@@ -959,6 +961,16 @@ export default function Dashboard() {
             )}
           </div>
           {guestView && <span className="sample">Sample data</span>}
+          {tab === 3 && (
+            <div className="switch" role="group" aria-label="Stats view">
+              <button className={!chemistry ? "on" : ""} aria-pressed={!chemistry} onClick={() => setChemistry(false)}>
+                <ChartNoAxesCombined /> Overview
+              </button>
+              <button className={chemistry ? "on" : ""} aria-pressed={chemistry} onClick={() => setChemistry(true)}>
+                <Handshake /> Chemistry
+              </button>
+            </div>
+          )}
           {member && !data.games.length && tab !== adminTab && (
             <button
               className="sample"
@@ -1065,8 +1077,15 @@ export default function Dashboard() {
         )}
 
         {tab === 2 && <Roster people={people} open={open} Avatar={Avatar} />}
-        {tab === 3 && (
+        {tab === 3 && chemistry && (
+          <Chemistry key={demo ? "sample" : "league"} pairs={pairs} matches={matches} open={open} />
+        )}
+        {tab === 3 && !chemistry && (
           <Analytics
+            showChemistry={() => {
+              setChemistry(true);
+              window.scrollTo(0, 0);
+            }}
             people={people}
             stats={stats}
             teams={pairs}
@@ -1080,6 +1099,7 @@ export default function Dashboard() {
             key={demo ? "sample" : "league"}
             names={demo ? people.map((player) => player.name) : data.roster ?? []}
             people={people}
+            pairs={pairs}
           />
         )}
         {tab === adminTab && member && data.admin && (

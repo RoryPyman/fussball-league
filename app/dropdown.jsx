@@ -49,7 +49,7 @@ export function Dropdown({ label, value, onChange, options, icon: Icon, score, p
   );
 }
 
-export function DropdownSearch({ value, onChange, options, placeholder }) {
+export function DropdownSearch({ value, onChange, options, placeholder, icon: Icon = Search, label }) {
   return (
     <Autocomplete.Root
       items={options}
@@ -59,8 +59,8 @@ export function DropdownSearch({ value, onChange, options, placeholder }) {
       openOnInputClick
     >
       <span className="dropdown-search">
-        <Search aria-hidden="true" />
-        <Autocomplete.Input placeholder={placeholder} autoComplete="off" />
+        <Icon aria-hidden="true" />
+        <Autocomplete.Input aria-label={label} placeholder={placeholder} autoComplete="off" />
         <ChevronDown aria-hidden="true" />
       </span>
       <Autocomplete.Portal>

@@ -3,10 +3,28 @@
 import { useMemo, useState } from "react";
 import { ArrowUpDown, Scale, Shield, Swords, UserRound, Users } from "lucide-react";
 import { balanceMatchup, predictMatchup } from "../lib/matchup.mjs";
-import { formatElo, formatWinChance, key, roles, STARTING_ELO } from "../lib/league.mjs";
+import { formatElo, formatWinChance, key, pairKey, roles, STARTING_ELO } from "../lib/league.mjs";
+import { difference, smallSample } from "../lib/chemistry.mjs";
 import { Dropdown } from "./dropdown";
 
-export default function MatchupLab({ names, people }) {
+function TeamChemistry({ names, pairs }) {
+  if (names.some((n) => !n)) return null;
+  const id = pairKey(names);
+  const pair = pairs.find((p) => p.id === id);
+  return (
+    <p className="team-chemistry" aria-live="polite">
+      {pair ? (
+        <>
+          <b>Pair chemistry {difference(pair.chemistry)}</b>
+          <span>{pair.w}W · {pair.n - pair.w}L · {pair.expected.toFixed(1)} expected wins
+            {pair.n < smallSample && " · Small sample"}</span>
+        </>
+      ) : "No games together in these positions."}
+    </p>
+  );
+}
+
+export default function MatchupLab({ names, people, pairs }) {
   const [format, setFormat] = useState(names.length >= 4 ? "Doubles" : "Singles");
   const [selected, setSelected] = useState([]);
   const [notice, setNotice] = useState("");
@@ -95,6 +113,9 @@ export default function MatchupLab({ names, people }) {
                     </div>
                   );
                 })}
+                {size === 2 && (
+                  <TeamChemistry names={lineup.slice(i * size, i * size + size)} pairs={pairs} />
+                )}
                 {size === 2 && (
                   <button type="button" className="matchup-swap" aria-label={`Swap ${side} positions`} disabled={!lineup[i * size] || !lineup[i * size + 1]} onClick={() => swap(i)}>
                     <ArrowUpDown aria-hidden="true" /> Swap positions
