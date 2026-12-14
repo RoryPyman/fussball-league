@@ -7,7 +7,7 @@ import {
   ChevronUp,
   Check,
   X,
-  Plus,
+  ListFilter,
   ChartSpline,
   ChartBar,
   Crown,
@@ -20,8 +20,9 @@ import {
   User,
   ChevronRight,
 } from "lucide-react";
-import { roles, key } from "../lib/league.mjs";
+import { roles, key, formatElo } from "../lib/league.mjs";
 import { trend, activity, partnerships } from "../lib/trends.mjs";
+import { Dropdown, DropdownSearch } from "./dropdown";
 
 const colors = ["#007c65", "#e25027", "#7450cb", "#1775bc", "#b32d73"];
 const percentage = (r) => Math.round((100 * r.w) / r.n) + "%";
@@ -37,7 +38,7 @@ function Spark({ r }) {
     span = Math.max(1, Math.max(...a) - lo);
   return (
     <span className="spark">
-      <b>{r.elo}</b>
+      <b>{formatElo(r.elo)}</b>
       <svg viewBox="0 0 62 24" aria-label={"Recent Elo history for " + r.name}>
         <polyline
           fill="none"
@@ -68,6 +69,10 @@ const columns = [
   ["Last played", (p) => p.times.at(-1)],
   ["Last 5", (p) => p.form.slice(-5).filter((s) => s === "W").length],
 ];
+const sortOptions = columns.map(([label], value) => ({ value, label }));
+const formatOptions = ["All", "Doubles", "Defence", "Attack", "Singles"].map(
+  (value) => ({ value, label: value === "All" ? "All games" : value }),
+);
 export function Roster({ people, open, Avatar }) {
   const [query, setQuery] = useState(""),
     [sort, order] = useState(1),
@@ -106,17 +111,13 @@ export function Roster({ people, open, Avatar }) {
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        <select
-          aria-label="Sort players"
+        <Dropdown
+          label="Sort players"
           value={sort}
-          onChange={(e) => choose(+e.target.value)}
-        >
-          {columns.map(([label], i) => (
-            <option key={label} value={i}>
-              {label}
-            </option>
-          ))}
-        </select>
+          onChange={choose}
+          options={sortOptions}
+          icon={ArrowDownUp}
+        />
         <button
           className="direction"
           aria-label="Reverse sort order"
@@ -218,7 +219,7 @@ function Plot({ series, rate, games }) {
   const first = times[0],
     last = times.at(-1),
     range = last - first || 1;
-  const left = 40,
+  const left = games || rate ? 40 : 51,
     right = width - 14,
     bottom = 191,
     top = 14;
@@ -241,7 +242,7 @@ function Plot({ series, rate, games }) {
   const min = games || rate ? 0 : Math.floor((low - 5) / step) * step;
   const max = rate ? 100 : min + step * 4;
   const y = (v) => bottom - ((v - min) / (max - min)) * (bottom - top);
-  const format = (v) => String(v) + (rate ? "%" : "");
+  const format = (v) => (games ? String(v) : rate ? v + "%" : formatElo(v));
   const ticks = Math.min(times.length, width < 435 ? 3 : 5);
   const time =
     cursor === null ? null : times[Math.min(times.length - 1, cursor)];
@@ -522,7 +523,7 @@ function Compare({ people }) {
           }}
         >
           <button
-            className="pick"
+            className="pick dropdown-trigger"
             aria-label="Compare players"
             disabled={!rows.length}
             aria-expanded={popup}
@@ -531,25 +532,30 @@ function Compare({ people }) {
               search("");
             }}
           >
-            <Plus />
+            <Users className="dropdown-symbol" aria-hidden="true" />
             Players
+            <ChevronDown className="dropdown-chevron" aria-hidden="true" />
           </button>
           {popup && (
-            <div className="options">
-              <input
-                autoFocus
-                type="search"
-                aria-label="Search comparison players"
-                placeholder="Find a player"
-                value={query}
-                onChange={(e) => search(e.target.value)}
-              />
-              <div>
+            <div className="options dropdown-panel">
+              <label className="dropdown-search">
+                <Search aria-hidden="true" />
+                <input
+                  autoFocus
+                  type="search"
+                  aria-label="Search comparison players"
+                  placeholder="Find a player"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+              </label>
+              <div className="dropdown-list">
                 {options.map((r) => {
                   const marked = selectedNames.includes(r.name);
                   return (
                     <button
                       key={r.name}
+                      className="dropdown-option"
                       disabled={
                         marked
                           ? selected.length === 1
@@ -569,7 +575,7 @@ function Compare({ people }) {
                     </button>
                   );
                 })}
-                {!options.length && <small>No players found</small>}
+                {!options.length && <small className="dropdown-empty">No players found</small>}
               </div>
               <footer>
                 <small>Choose 1–5 players</small>
@@ -597,7 +603,7 @@ function Compare({ people }) {
               >
                 <i style={{ background: colors[i] }} />
                 {r.name}
-                <b>{games ? r.n : rate ? percentage(r) : r.elo}</b>
+                <b>{games ? r.n : rate ? percentage(r) : formatElo(r.elo)}</b>
                 {selected.length > 1 && <X />}
               </button>
             ))}
@@ -619,17 +625,13 @@ function Compare({ people }) {
 }
 function FormatFilter({ value, set, label }) {
   return (
-    <select
+    <Dropdown
       value={value}
-      aria-label={label}
-      onChange={(e) => set(e.target.value)}
-    >
-      {["All", "Doubles", "Defence", "Attack", "Singles"].map((s) => (
-        <option key={s} value={s}>
-          {s === "All" ? "All games" : s}
-        </option>
-      ))}
-    </select>
+      label={label}
+      onChange={set}
+      options={formatOptions}
+      icon={ListFilter}
+    />
   );
 }
 function BarList({ people, open }) {
@@ -784,19 +786,12 @@ function Partnerships({ teams }) {
                 {i === 0 ? <Shield /> : <Swords />}
                 {role}
               </span>
-              <input
-                type="search"
-                list={"partners-" + role}
+              <DropdownSearch
                 placeholder={i === 0 ? "Any defender" : "Any attacker"}
                 value={filters[i]}
-                onChange={(e) => setRole(i, e.target.value)}
-                autoComplete="off"
+                onChange={(name) => setRole(i, name)}
+                options={names}
               />
-              <datalist id={"partners-" + role}>
-                {names.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
             </label>
           );
         })}
