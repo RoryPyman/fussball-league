@@ -871,7 +871,7 @@ p {
     background: var(--jade);
     color: white;
   }
-  .positions .current:nth-child(3) {
+  .positions .current:nth-child(2) {
     background: var(--red);
   }
   .boards th:last-child,

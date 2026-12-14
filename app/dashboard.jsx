@@ -46,6 +46,7 @@ import MatchupLab from "./matchup";
 const matchupTab = 4;
 const adminTab = 5;
 const overallRole = 3;
+const doublesRoles = [1, 2, overallRole];
 const tabs = ["Rankings", "Games", "Players", "Stats", "Matchups", "Admin"];
 const gameFormats = ["All games", "Singles", "Doubles"].map((label) => ({ value: label, label }));
 const icons = [Medal, History, Users, ChartNoAxesCombined, Scale, ShieldCheck];
@@ -383,7 +384,7 @@ export default function Dashboard() {
   const [data, set] = useState(null),
     [guestView, setGuestView] = useState(false),
     [tab, go] = useState(0),
-    [role, choose] = useState(overallRole),
+    [role, choose] = useState(doublesRoles[0]),
     [modal, open] = useState(null),
     [error, err] = useState(""),
     [busy, spin] = useState(false),
@@ -440,7 +441,7 @@ export default function Dashboard() {
       if (body.action !== "game-note") open(null);
       if (body.players) {
         go(0);
-        choose(body.players.length === 2 ? 0 : overallRole);
+        choose(body.players.length === 2 ? 0 : doublesRoles[0]);
         show(false);
       }
       await refresh();
@@ -854,7 +855,7 @@ export default function Dashboard() {
           )}
           {!tab && (
             <div className="switch">
-              <button className={role ? "on" : ""} onClick={() => choose(overallRole)}>
+              <button className={role ? "on" : ""} onClick={() => choose(doublesRoles[0])}>
                 <Users />
                 Doubles
               </button>
@@ -869,7 +870,7 @@ export default function Dashboard() {
           <>
             {!!role && (
               <div className="positions">
-                {[overallRole, 1, 2].map((i) => (
+                {doublesRoles.map((i) => (
                   <button
                     key={i}
                     aria-pressed={role === i}
@@ -888,7 +889,7 @@ export default function Dashboard() {
               </div>
             )}
             <div className={role ? "boards" : "solo"}>
-              {(role ? [overallRole, 1, 2] : [0]).map(board)}
+              {(role ? doublesRoles : [0]).map(board)}
             </div>
             <div className={role ? "below" : "solo below"}>
               <article>
