@@ -6,7 +6,7 @@ Private table football standings with a sample-only guest view. Built with React
 
 ### Prerequisites
 
-- Node.js 22.13 or later
+- Node.js 22.15 or later
 - npm
 
 ### Install and initialize the local database
@@ -50,11 +50,9 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173). The dev server supports hot
 ### Tests and production build
 
 ```sh
-node --test league.test.mjs
+node --test *.test.mjs
 npm run build
 ```
-
-Identity tests can be run with `node --test identity.test.mjs league.test.mjs`.
 
 ## Deployment
 
@@ -74,7 +72,7 @@ The sample league only appears when there are no results. Rankings replay chrono
 
 ## Records and daily changes
 
-Leaderboard changes are the net Elo gained or lost in that specific position since midnight in Europe/London. A blank means no games in that role today. A zero means the changes cancelled out. Match details still show the change from that individual game.
+Leaderboard changes are the net Elo gained or lost since midnight in Europe/London. Overall Doubles averages the changes in Defence and Attack. A blank means no games for that leaderboard today. A zero means the changes cancelled out. Match details still show the change from that individual game.
 
 Time at number one includes elapsed time between games and from the latest result to now. Each role is ranked by Elo, then wins. Players tied on both receive the full interval. The combined doubles column uses the average of attack and defence Elo, including 1000 for any unplayed role, and total doubles wins as the tiebreaker. This comparison does not change the ratings used in games.
 

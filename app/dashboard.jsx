@@ -45,6 +45,7 @@ import { GameNote } from "./game-note";
 import MatchupLab from "./matchup";
 const matchupTab = 4;
 const adminTab = 5;
+const overallRole = 3;
 const tabs = ["Rankings", "Games", "Players", "Stats", "Matchups", "Admin"];
 const gameFormats = ["All games", "Singles", "Doubles"].map((label) => ({ value: label, label }));
 const icons = [Medal, History, Users, ChartNoAxesCombined, Scale, ShieldCheck];
@@ -382,7 +383,7 @@ export default function Dashboard() {
   const [data, set] = useState(null),
     [guestView, setGuestView] = useState(false),
     [tab, go] = useState(0),
-    [role, choose] = useState(3),
+    [role, choose] = useState(overallRole),
     [modal, open] = useState(null),
     [error, err] = useState(""),
     [busy, spin] = useState(false),
@@ -439,7 +440,7 @@ export default function Dashboard() {
       if (body.action !== "game-note") open(null);
       if (body.players) {
         go(0);
-        choose(body.players.length === 2 ? 0 : 1);
+        choose(body.players.length === 2 ? 0 : overallRole);
         show(false);
       }
       await refresh();
@@ -464,33 +465,11 @@ export default function Dashboard() {
     role ? p.ratings[1].n + p.ratings[2].n : p.ratings[0].n,
   );
   function board(index) {
-    const overall = index === 3;
+    const overall = index === overallRole;
     const label = overall ? "Overall" : roles[index];
     const Icon = overall ? Handshake : [User, Shield, Swords][index];
     const ranked = people
-      .map((p) =>
-        overall
-          ? {
-              ...p.doubles,
-              name: p.name,
-              elo: (p.ratings[1].elo + p.ratings[2].elo) / 2,
-              today:
-                p.ratings[1].today === null && p.ratings[2].today === null
-                  ? null
-                  : ((p.ratings[1].today ?? 0) +
-                      (p.ratings[2].today ?? 0)) /
-                    2,
-              form: p.ratings
-                .slice(1)
-                .flatMap((r) =>
-                  r.times.map((time, i) => ({ time, result: r.form[i] })),
-                )
-                .sort((a, b) => a.time - b.time)
-                .slice(-5)
-                .map((game) => game.result),
-            }
-          : p.ratings[index],
-      )
+      .map((p) => overall ? p.doubles : p.ratings[index])
       .filter((r) => r.n)
       .sort(rankOrder);
     return (
@@ -875,7 +854,7 @@ export default function Dashboard() {
           )}
           {!tab && (
             <div className="switch">
-              <button className={role ? "on" : ""} onClick={() => choose(1)}>
+              <button className={role ? "on" : ""} onClick={() => choose(overallRole)}>
                 <Users />
                 Doubles
               </button>
@@ -890,15 +869,15 @@ export default function Dashboard() {
           <>
             {!!role && (
               <div className="positions">
-                {[3, 1, 2].map((i) => (
+                {[overallRole, 1, 2].map((i) => (
                   <button
                     key={i}
                     aria-pressed={role === i}
                     className={role === i ? "current" : ""}
                     onClick={() => choose(i)}
                   >
-                    {i === 3 ? "Overall" : roles[i]}
-                    {i !== 3 && (
+                    {i === overallRole ? "Overall" : roles[i]}
+                    {i !== overallRole && (
                       <img
                         src={i === 1 ? "/keeper.svg" : "/striker.svg"}
                         alt=""
@@ -909,7 +888,7 @@ export default function Dashboard() {
               </div>
             )}
             <div className={role ? "boards" : "solo"}>
-              {(role ? [3, 1, 2] : [0]).map(board)}
+              {(role ? [overallRole, 1, 2] : [0]).map(board)}
             </div>
             <div className={role ? "below" : "solo below"}>
               <article>
