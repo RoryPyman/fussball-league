@@ -20,7 +20,7 @@ function MemberSettings({ member, locked, profiles, hasHistory, save, busy }) {
     const message = admin
       ? `Make ${member.email} an admin? They can approve members, manage player profiles, and delete results.`
       : `Remove admin access for ${member.email}? They will remain a member.`;
-    if (window.confirm(message)) save({ action: "role", email: member.email, admin }, admin ? "Admin role granted." : "Admin role removed.");
+    if (window.confirm(message)) save({ action: "role", memberId: member.id, admin }, admin ? "Admin role granted." : "Admin role removed.");
   };
 
   return (
@@ -28,7 +28,7 @@ function MemberSettings({ member, locked, profiles, hasHistory, save, busy }) {
       {member.status !== "declined" && (
         <form onSubmit={(event) => {
           event.preventDefault();
-          save({ action: "name", email: member.email, name }, "Player name saved.");
+          save({ action: "name", memberId: member.id, name }, "Player name saved.");
         }}>
           <label>
             Display name
@@ -38,11 +38,11 @@ function MemberSettings({ member, locked, profiles, hasHistory, save, busy }) {
           <button className="admin-button" disabled={busy || !name.trim() || name.trim() === member.name}>Save name</button>
         </form>
       )}
-      {!locked && (
+      {!locked && !member.accountBound && (
         <form onSubmit={(event) => {
           event.preventDefault();
           if (window.confirm(`Move this league membership to ${email.trim()}? The member will need to sign in with that verified email.`)) {
-            save({ action: "email", email: member.email, nextEmail: email }, "League email updated.");
+            save({ action: "email", memberId: member.id, nextEmail: email }, "League email updated.");
           }
         }}>
           <label>
@@ -56,7 +56,7 @@ function MemberSettings({ member, locked, profiles, hasHistory, save, busy }) {
       {member.status !== "declined" && !hasHistory && profiles.length > 0 && (
         <form onSubmit={async (event) => {
           event.preventDefault();
-          if (profile && await save({ action: "link", email: member.email, name: profile }, `${profile} linked to this account.`)) setProfile(null);
+          if (profile && await save({ action: "link", memberId: member.id, name: profile }, `${profile} linked to this account.`)) setProfile(null);
         }}>
           <Dropdown label="Existing player profile" placeholder="Choose a player" value={profile} onChange={setProfile} options={profiles} icon={Link2} />
           <small>Use an existing player’s name, games and stats for this account.</small>
@@ -107,8 +107,9 @@ export default function AdminPanel({ data, save, busy }) {
   }
 
   function changeAccess(person, status, label) {
-    if (window.confirm(`${label} ${person.email}?`)) {
-      update({ action: "membership", email: person.email, status }, status === "approved" ? "Member approved." : "League access removed.");
+    const accountCheck = status === "approved" && person.accountBound ? " Confirm this password account with the player before approving." : "";
+    if (window.confirm(`${label} ${person.email}?${accountCheck}`)) {
+      update({ action: "membership", memberId: person.id, status }, status === "approved" ? "Member approved." : "League access removed.");
     }
   }
 
@@ -147,16 +148,17 @@ export default function AdminPanel({ data, save, busy }) {
         {!visible.length && <p className="admin-empty">{search ? "No matching accounts." : "No accounts in this group."}</p>}
         <ul className="admin-list">
           {visible.map((person) => {
-            const expanded = editing === person.email;
-            const locked = person.role === "Owner" || person.email === data.email;
+            const expanded = editing === person.id;
+            const locked = person.role === "Owner" || person.id === data.memberId;
             const player = person.name && history.get(key(person.name));
             return (
-              <li key={person.email}>
+              <li key={person.id}>
                 <div className="admin-member">
                   <span className="admin-person-icon"><UserRound aria-hidden="true" /></span>
                   <div className="admin-member-name">
                     <strong>{person.name || person.email}</strong>
                     {person.name && <small>{person.email}</small>}
+                    {person.accountBound && <small>Password account · email supplied at sign-up</small>}
                     <small>{player ? `${player.count} ${player.count === 1 ? "game" : "games"} linked` : person.name ? "No games recorded" : "No player profile"}</small>
                   </div>
                   {person.status === "approved" && <span className="admin-badge" data-role={person.role}>{person.role}</span>}
@@ -169,7 +171,7 @@ export default function AdminPanel({ data, save, busy }) {
                         {person.status === "pending" ? "Decline" : "Remove access"}
                       </button>
                     )}
-                    <button type="button" className="admin-button" aria-expanded={expanded} aria-label={`Manage ${person.name || person.email}`} onClick={() => setEditing(expanded ? null : person.email)}>
+                    <button type="button" className="admin-button" aria-expanded={expanded} aria-label={`Manage ${person.name || person.email}`} onClick={() => setEditing(expanded ? null : person.id)}>
                       Manage <ChevronDown aria-hidden="true" />
                     </button>
                   </div>

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { changeMemberEmail, changePlayerName, gameAuthor, playerNames } from "./lib/members.mjs";
+import { changeMemberEmail, changePlayerName, firebaseMembership, gameAuthor, playerNames } from "./lib/members.mjs";
 import { key, league } from "./lib/league.mjs";
 
 async function setup(t) {
@@ -18,6 +18,7 @@ async function setup(t) {
     .run("game", '["ORIGINAL  NAME","From Excel"]', await gameAuthor("current@example.test"));
   migration("0003_member_admin.sql");
   migration("0004_player_aliases.sql");
+  migration("0006_password_member_email.sql");
   const db = {
     prepare(query) {
       const statement = sql.prepare(query);
@@ -25,6 +26,7 @@ async function setup(t) {
       return {
         bind(...values) { args = values; return this; },
         all() { return { results: statement.all(...args) }; },
+        first() { return statement.get(...args) ?? null; },
         run() { return { meta: statement.run(...args) }; },
         execute() { return /^\s*SELECT\b/.test(query) ? this.all() : this.run(); },
       };
@@ -54,6 +56,27 @@ test("renaming a player preserves historical appearances across spelling variant
   assert.equal(league([{ ...stored, players }]).people[0].w, 1);
   assert.equal(names.get("original name"), "Updated Name");
   assert.equal((await changePlayerName(db, "new@example.test", "Original Name", { linking: true })).status, 409);
+});
+
+test("password membership is isolated from the verified email and other accounts", async (t) => {
+  const { db, sql } = await setup(t);
+  const owner = "owner@example.test";
+  const password = { user: "firebase:password-user", email: "current@example.test", emailVerified: false };
+  const member = await firebaseMembership(db, "league", password, owner);
+  assert.equal(member.loginEmail, password.email);
+  assert.notEqual(member.memberId, password.email);
+  assert.equal(sql.prepare("SELECT status FROM members WHERE email=?").get(member.memberId), undefined);
+  sql.prepare("INSERT INTO members (email,status,updated,login_email) VALUES (?,'approved',2,?)")
+    .run(member.memberId, member.loginEmail);
+  assert.equal(sql.prepare("SELECT status FROM members WHERE email=?").get(member.memberId).status, "approved");
+  assert.notEqual((await firebaseMembership(db, "league", { ...password, user: "firebase:other" }, owner)).memberId, member.memberId);
+  assert.notEqual((await firebaseMembership(db, "other-league", password, owner)).memberId, member.memberId);
+  assert.deepEqual(await firebaseMembership(db, "league", { ...password, emailVerified: true }, owner), member);
+  assert.equal((await firebaseMembership(db, "league", { ...password, user: "firebase:other", emailVerified: true }, owner)).memberId, password.email);
+  assert.notEqual((await firebaseMembership(db, "league", { ...password, email: owner }, owner)).memberId, owner);
+  assert.equal((await firebaseMembership(db, "league", { ...password, email: owner, emailVerified: true }, owner)).memberId, owner);
+  assert.notEqual(await gameAuthor(member.memberId), await gameAuthor(password.email));
+  assert.equal((await changeMemberEmail(db, member.memberId, "different@example.test")).status, 400);
 });
 
 test("a pending account can claim exactly one unlinked historical profile", async (t) => {

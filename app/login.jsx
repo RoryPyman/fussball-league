@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useState, useEffect } from "react";
 import { initializeApp } from "firebase/app";
 import {
@@ -7,13 +7,12 @@ import {
   signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  sendEmailVerification,
   sendPasswordResetEmail,
   signOut,
   setPersistence,
   browserSessionPersistence,
 } from "firebase/auth";
-import { ArrowRight, MailCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 let auth, ready;
 function connect(config) {
@@ -27,7 +26,7 @@ function connect(config) {
 }
 export async function leagueFetch(options) {
   const headers = new Headers(options.headers);
-  if (auth?.currentUser?.emailVerified) {
+  if (auth?.currentUser) {
     try {
       headers.set("X-League-Auth", await auth.currentUser.getIdToken());
     } catch {
@@ -65,8 +64,7 @@ export function Login({ config, refresh }) {
     [busy, wait] = useState(false),
     [active, enable] = useState(false);
   const signup = mode === "register",
-    reset = mode === "reset",
-    verify = mode === "verify";
+    reset = mode === "reset";
   function switchTo(next) {
     change(next);
     secret("");
@@ -79,11 +77,7 @@ export function Login({ config, refresh }) {
       .then(() => {
         if (!mounted) return;
         enable(true);
-        if (auth.currentUser?.emailVerified) refresh();
-        else if (auth.currentUser) {
-          address(auth.currentUser.email);
-          change("verify");
-        }
+        if (auth.currentUser) refresh();
       })
       .catch(() =>
         tell("Email sign-in is unavailable. Try ChatGPT."),
@@ -96,11 +90,6 @@ export function Login({ config, refresh }) {
     wait(true);
     tell("");
     try {
-      if (action === "back") {
-        await signOut(auth);
-        switchTo("login");
-        return;
-      }
       if (action === "reset") {
         await sendPasswordResetEmail(auth, email.trim()).catch((e) => {
           if (e.code !== "auth/user-not-found") throw e;
@@ -111,30 +100,12 @@ export function Login({ config, refresh }) {
         );
         return;
       }
-      if (action === "check") {
-        await auth.currentUser.reload();
-        if (!auth.currentUser.emailVerified) {
-          tell("Open the verification link in your inbox first.");
-          return;
-        }
-        await auth.currentUser.getIdToken(true);
-      } else if (action !== "resend") {
-        if (action === "google")
-          await signInWithPopup(auth, new GoogleAuthProvider());
-        else
-          await (
-            signup ? createUserWithEmailAndPassword : signInWithEmailAndPassword
-          )(auth, email.trim(), password);
-      }
-      if (!auth.currentUser.emailVerified) {
-        address(auth.currentUser.email);
-        switchTo("verify");
-        if (action === "register" || action === "resend") {
-          await sendEmailVerification(auth.currentUser);
-          tell("Verification email sent.");
-        }
-        return;
-      }
+      if (action === "google")
+        await signInWithPopup(auth, new GoogleAuthProvider());
+      else
+        await (
+          signup ? createUserWithEmailAndPassword : signInWithEmailAndPassword
+        )(auth, email.trim(), password);
       secret("");
       if ((await refresh()) !== "guest") return;
       tell("Couldn’t confirm your account. Please try signing in again.");
@@ -156,105 +127,75 @@ export function Login({ config, refresh }) {
   if (!config) return chat;
   return (
     <div className="login">
-      {verify ? (
-        <>
-          <strong>
-            <MailCheck size={18} /> Verify your email
-          </strong>
-          <p>Open the link sent to {email}, then come back here.</p>
-          <button
-            className="primary"
-            disabled={busy}
-            onClick={() => run("check")}
-          >
-            I’ve verified my email
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(mode);
+        }}
+      >
+        <label>
+          Email
+          <input
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => address(e.target.value)}
+          />
+        </label>
+        {!reset && (
+          <label>
+            Password
+            <input
+              type="password"
+              autoComplete={signup ? "new-password" : "current-password"}
+              required
+              minLength={signup ? 8 : 1}
+              placeholder={signup ? "At least 8 characters" : ""}
+              value={password}
+              onChange={(e) => secret(e.target.value)}
+            />
+          </label>
+        )}
+        <button className="primary" disabled={!active || busy}>
+          {busy
+            ? "Please wait…"
+            : signup
+              ? "Create account"
+              : reset
+                ? "Send reset link"
+                : "Sign in"}{" "}
+          <ArrowRight size={17} />
+        </button>
+      </form>
+      <div>
+        {signup || reset ? (
+          <button disabled={busy} onClick={() => switchTo("login")}>
+            Back to sign in
           </button>
-          <div>
-            <button disabled={busy} onClick={() => run("resend")}>
-              Resend email
+        ) : (
+          <>
+            <button disabled={busy} onClick={() => switchTo("register")}>
+              Create account
             </button>
-            <button disabled={busy} onClick={() => run("back")}>
-              Use another account
+            <button disabled={busy} onClick={() => switchTo("reset")}>
+              Forgot password?
             </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              run(mode);
-            }}
-          >
-            <label>
-              Email
-              <input
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => address(e.target.value)}
-              />
-            </label>
-            {!reset && (
-              <label>
-                Password
-                <input
-                  type="password"
-                  autoComplete={signup ? "new-password" : "current-password"}
-                  required
-                  minLength={signup ? 8 : 1}
-                  placeholder={signup ? "At least 8 characters" : ""}
-                  value={password}
-                  onChange={(e) => secret(e.target.value)}
-                />
-              </label>
-            )}
-            <button className="primary" disabled={!active || busy}>
-              {busy
-                ? "Please wait…"
-                : signup
-                  ? "Create account"
-                  : reset
-                    ? "Send reset link"
-                    : "Sign in"}{" "}
-              <ArrowRight size={17} />
-            </button>
-          </form>
-          <div>
-            {signup || reset ? (
-              <button disabled={busy} onClick={() => switchTo("login")}>
-                Back to sign in
-              </button>
-            ) : (
-              <>
-                <button disabled={busy} onClick={() => switchTo("register")}>
-                  Create account
-                </button>
-                <button disabled={busy} onClick={() => switchTo("reset")}>
-                  Forgot password?
-                </button>
-              </>
-            )}
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </div>
       {message && <p role="status">{message}</p>}
-      {!verify && (
-        <>
-          <span>or</span>
-          {config.googleSignIn && (
-            <button
-              className="provider"
-              disabled={!active || busy}
-              onClick={() => run("google")}
-            >
-              Sign in with Google
-            </button>
-          )}
-          {chat}
-        </>
+      <span>or</span>
+      {config.googleSignIn && (
+        <button
+          className="provider"
+          disabled={!active || busy}
+          onClick={() => run("google")}
+        >
+          Sign in with Google
+        </button>
       )}
+      {chat}
     </div>
   );
 }

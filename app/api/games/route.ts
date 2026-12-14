@@ -1,7 +1,7 @@
 ﻿import { env } from "cloudflare:workers";
 import { valid, key, MAX_GAME_NOTE_LENGTH } from "../../../lib/league.mjs";
-import { verifiedIdentity } from "../../../lib/identity.mjs";
-import { changeMemberEmail, changePlayerName, gameAuthor, playerNames } from "../../../lib/members.mjs";
+import { firebaseIdentity } from "../../../lib/identity.mjs";
+import { changeMemberEmail, changePlayerName, firebaseMembership, gameAuthor, playerNames } from "../../../lib/members.mjs";
 export const dynamic = "force-dynamic";
 const reply = (data: unknown, status = 200) =>
   Response.json(data, {
@@ -39,44 +39,49 @@ async function access(req: Request) {
         }
       : undefined;
   let external = false;
+  let memberId = email;
+  let loginEmail: string | null = null;
   if (!user || !email) {
     const token = req.headers.get("X-League-Auth");
     const identity =
       token && config
-        ? await verifiedIdentity(token, config.projectId).catch(() => null)
+        ? await firebaseIdentity(token, config.projectId).catch(() => null)
         : null;
-    if (!identity)
-      return { status: "guest", admin: false, email: "", user: "", config };
+    if (!identity || !config)
+      return { status: "guest", admin: false, email: "", user: "", memberId: "", loginEmail: null, config };
     ({ user, email } = identity);
+    ({ memberId, loginEmail } = await firebaseMembership(env.DB, config.projectId, identity, ownerEmail()));
     external = true;
   }
-  const owner = email === ownerEmail();
+  const owner = memberId === ownerEmail();
   if (owner)
     await env.DB.prepare(
       "INSERT OR IGNORE INTO members (email,status,updated) VALUES (?,'approved',?)",
     )
-      .bind(email, Date.now())
+      .bind(memberId, Date.now())
       .run();
   const member = owner ? null : await env.DB.prepare("SELECT status,is_admin FROM members WHERE email=?")
-        .bind(email)
+        .bind(memberId)
         .first<{ status: string; is_admin: number }>();
   const status = owner ? "approved" : member?.status ?? "new";
   const admin = owner || (status === "approved" && member?.is_admin === 1);
   // Use the same author across providers. Keep the native ID for pre-existing games.
-  const author = await gameAuthor(email);
-  return { user, author, email, admin, status, external };
+  const author = await gameAuthor(memberId);
+  return { user, author, email, memberId, loginEmail, admin, status, external };
 }
 export async function GET(req: Request) {
-  const { user, author, ...me } = await access(req);
+  const { user, author, memberId, loginEmail, ...me } = await access(req);
   if (me.status !== "approved") return reply(me);
   const members = me.admin
     ? (
         await env.DB.prepare(
-          "SELECT m.email,m.status,m.updated,m.is_admin,r.name FROM members m LEFT JOIN roster r ON m.email=r.email ORDER BY m.updated DESC",
-        ).all<{ email: string; status: string; updated: number; is_admin: number; name: string | null }>()
-      ).results.map(({ is_admin, ...member }) => ({
+          "SELECT m.email AS id,m.login_email,m.status,m.updated,m.is_admin,r.name FROM members m LEFT JOIN roster r ON m.email=r.email ORDER BY m.updated DESC",
+        ).all<{ id: string; login_email: string | null; status: string; updated: number; is_admin: number; name: string | null }>()
+      ).results.map(({ is_admin, login_email, ...member }) => ({
         ...member,
-        role: member.email === ownerEmail() ? "Owner" : is_admin === 1 ? "Admin" : "Member",
+        email: login_email ?? member.id,
+        accountBound: login_email !== null,
+        role: member.id === ownerEmail() ? "Owner" : is_admin === 1 ? "Admin" : "Member",
       }))
     : [];
   const roster = (
@@ -92,9 +97,10 @@ export async function GET(req: Request) {
   const displayNames = await playerNames(env.DB);
   return reply({
     ...me,
+    ...(me.admin ? { memberId } : {}),
     members,
     roster: roster.map((player) => player.name),
-    displayName: roster.find((player) => player.email === me.email)?.name ?? "",
+    displayName: roster.find((player) => player.email === memberId)?.name ?? "",
     games: results.map((g) => ({
       ...g,
       players: (JSON.parse(String(g.players)) as string[]).map(
@@ -106,24 +112,25 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   if (req.headers.get("content-type") !== "application/json")
     return reply({}, 403);
-  const { user, author, email, status, admin } = await access(req);
+  const { user, author, memberId, loginEmail, status, admin } = await access(req);
   if (!user) return reply({}, 403);
   const g = await req.json<any>().catch(() => null);
   if (!g) return reply({}, 400);
   if (g.action === "join" && status === "new") {
-    await env.DB.prepare("INSERT OR IGNORE INTO members (email,status,updated) VALUES (?,'pending',?)")
-      .bind(email, Date.now())
+    await env.DB.prepare("INSERT OR IGNORE INTO members (email,status,updated,login_email) VALUES (?,'pending',?,?)")
+      .bind(memberId, Date.now(), loginEmail)
       .run();
     return reply({});
   }
   if (status !== "approved") return reply({}, 403);
   if (g.action === "profile-name") {
-    const error = await changePlayerName(env.DB, email, g.name, { requireApproved: true });
+    const error = await changePlayerName(env.DB, memberId, g.name, { requireApproved: true });
     return error ? reply({ error: error.message }, error.status) : reply({});
   }
   if (["membership", "role", "name", "link", "email"].includes(g.action)) {
-    if (!admin || typeof g.email !== "string") return reply({}, 403);
-    return changeMembership(g, email);
+    const target = g.memberId ?? g.email;
+    if (!admin || typeof target !== "string") return reply({}, 403);
+    return changeMembership(g, memberId, target);
   }
   if (typeof g.id !== "string") return reply({}, 400);
   if (g.action === "game-note") {
@@ -133,7 +140,7 @@ export async function POST(req: Request) {
     const result = await env.DB.prepare(`UPDATE games SET note=?
       WHERE id=? AND (note=? OR note=?) AND (author IN (?,?) OR ?=1)
       AND EXISTS (SELECT 1 FROM members WHERE email=? AND status='approved')`)
-      .bind(note, g.id, previous, note, user, author, +admin, email)
+      .bind(note, g.id, previous, note, user, author, +admin, memberId)
       .run();
     return result.meta.changes
       ? reply({})
@@ -166,7 +173,7 @@ export async function POST(req: Request) {
       g.b,
       author,
       note,
-      email,
+      memberId,
       JSON.stringify(g.players),
       g.players.length,
     )
@@ -186,8 +193,8 @@ export async function POST(req: Request) {
   return reply({});
 }
 
-async function changeMembership(g: any, actor: string) {
-  const target = g.email.trim().toLowerCase();
+async function changeMembership(g: any, actor: string, targetId: string) {
+  const target = targetId.trim().toLowerCase();
   if (!target) return reply({}, 400);
   if (g.action === "name" || g.action === "link") {
     const error = await changePlayerName(env.DB, target, g.name, { linking: g.action === "link" });
