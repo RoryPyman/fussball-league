@@ -1,6 +1,6 @@
 ﻿"use client";
 import { Login, leagueFetch, logout } from "./login";
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   Medal,
   History,
@@ -47,6 +47,7 @@ const matchupTab = 4;
 const adminTab = 5;
 const overallRole = 3;
 const doublesRoles = [1, 2, overallRole];
+const visibleLeaderboardRows = 10;
 const tabs = ["Rankings", "Games", "Players", "Stats", "Matchups", "Admin"];
 const gameFormats = ["All games", "Singles", "Doubles"].map((label) => ({ value: label, label }));
 const icons = [Medal, History, Users, ChartNoAxesCombined, Scale, ShieldCheck];
@@ -380,6 +381,46 @@ function Profile({ p, matches }) {
     </div>
   );
 }
+function LeaderboardTable({ label, playerCount, children }) {
+  const viewport = useRef(null);
+  const scrollable = playerCount > visibleLeaderboardRows;
+
+  useLayoutEffect(() => {
+    const scroller = viewport.current;
+    if (!scroller) return;
+    const table = scroller.querySelector("table");
+    const firstRows = Array.from(table.tBodies[0].rows).slice(0, visibleLeaderboardRows);
+    const lastVisibleRow = firstRows.at(-1);
+
+    function fitRows() {
+      const tableTop = table.getBoundingClientRect().top;
+      const visibleHeight = lastVisibleRow.getBoundingClientRect().bottom - tableTop;
+      if (visibleHeight > 0) {
+        scroller.style.maxHeight = `${visibleHeight}px`;
+        scroller.style.scrollPaddingTop = `${table.tHead.offsetHeight}px`;
+      }
+    }
+
+    fitRows();
+    const observer = new ResizeObserver(fitRows);
+    observer.observe(table.tHead);
+    firstRows.forEach((row) => observer.observe(row));
+    return () => observer.disconnect();
+  }, [children]);
+
+  const table = <table aria-label={label + " Elo rankings"}>{children}</table>;
+  if (!scrollable) return table;
+
+  return (
+    <>
+      <div className="board-scroll" ref={viewport} role="region" aria-label={label + " leaderboard"} tabIndex={0}>
+        {table}
+      </div>
+      <div className="board-scroll-note">Scroll to see all {playerCount} players</div>
+    </>
+  );
+}
+
 export default function Dashboard() {
   const [data, set] = useState(null),
     [guestView, setGuestView] = useState(false),
@@ -495,7 +536,7 @@ export default function Dashboard() {
             />
           )}
         </div>
-        <table aria-label={label + " Elo rankings"}>
+        <LeaderboardTable label={label} playerCount={ranked.length}>
           <thead>
             <tr>
               {["#", "Player", "Elo", "P", "Win %", "Last 5"].map((h) => (
@@ -566,7 +607,7 @@ export default function Dashboard() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </LeaderboardTable>
         {!ranked.length && (
           <div className="blank">
             Log a {index ? "doubles" : "singles"} game to start this
