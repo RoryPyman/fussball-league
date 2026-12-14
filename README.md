@@ -72,6 +72,8 @@ The sample league only appears when there are no results. Rankings replay chrono
 
 ## Records and daily changes
 
+Rankings and Players show whole Elo points. Daily changes round independently, with ±0 for changes under half a point in either direction. Sorting and calculations keep the original precision. Spread is the absolute difference between attack and defence Elo divided by their mean, shown as a percentage. It requires at least one game in each role.
+
 Leaderboard changes are the net Elo gained or lost since midnight in Europe/London. Overall Doubles averages the changes in Defence and Attack. A blank means no games for that leaderboard today. A zero means the changes cancelled out. Match details still show the change from that individual game.
 
 Time at number one includes elapsed time between games and from the latest result to now. Each role is ranked by Elo, then wins. Players tied on both receive the full interval. The combined doubles column uses the average of attack and defence Elo, including 1000 for any unplayed role, and total doubles wins as the tiebreaker. This comparison does not change the ratings used in games.

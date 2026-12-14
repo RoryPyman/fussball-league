@@ -285,6 +285,43 @@ dialog {
 .board.overall {
   grid-column: 1 / -1;
 }
+.role-spread {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.role-spread svg {
+  width: 14px;
+  height: 14px;
+}
+.boards .overall :is(td, th):nth-child(2) { width: 27%; }
+.boards .overall :is(td, th):nth-child(3) { width: 16%; }
+.boards .overall :is(td, th):last-child { width: 18%; }
+@media (max-width: 620px) {
+  .boards .overall :is(td, th):nth-child(4) { display: none; }
+  .boards .overall td small { display: block; margin-left: 0; }
+  .boards .overall :is(td, th):nth-child(3) { width: 13%; }
+  .boards .overall :is(td, th):nth-child(2) { width: 30%; }
+}
+@media (max-width: 490px) {
+  .boards .overall th { letter-spacing: 0; font-size: .71rem; }
+  .boards .overall :is(td, th):nth-child(5) { padding-inline: 2px; }
+  .boards .overall .form span {
+    width: 8px;
+    height: 8px;
+    color: transparent;
+    font-size: 0;
+  }
+  .boards .overall .form .W { background: #00946a; }
+  .boards .overall .form .L { background: #e6765b; }
+}
+@media (max-width: 365px) {
+  .boards .overall :is(td, th):last-child { display: none; }
+  .boards .overall :is(td, th):nth-child(2) { width: 35%; }
+  .boards .overall :is(td, th):nth-child(6) { padding-right: 8px; }
+}
 .board-scroll {
   overflow: auto;
   scrollbar-color: #b6c3b9 transparent;
@@ -1153,7 +1190,7 @@ p {
     font-size: 0.71rem;
   }
 }
-@media (max-width: 355px) {
+@media (max-width: 430px) {
   .positions img {
     display: none;
   }

@@ -1,6 +1,6 @@
 ﻿import assert from "node:assert/strict";
 import { test } from "node:test";
-import { league, valid, examples, formatElo } from "./lib/league.mjs";
+import { league, valid, examples, formatElo, wholeElo, dailyElo, roleSpread, rankOrder } from "./lib/league.mjs";
 const match = {
   id: "a".repeat(36),
   players: ["A", "B", "C", "D"],
@@ -8,6 +8,33 @@ const match = {
   b: 0,
   played: 1,
 };
+test("spread uses the unrounded mean, identifies the higher role and requires both roles", () => {
+  const high = { n: 2, elo: 1050.2 };
+  const low = { n: 1, elo: 949.8 };
+  assert.ok(Math.abs(roleSpread(high, low).percent - 10.04) < 1e-10);
+  assert.equal(roleSpread(high, low).stronger, "Defence");
+  assert.equal(roleSpread(low, high).stronger, "Attack");
+  assert.equal(roleSpread(low, high).percent, roleSpread(high, low).percent);
+  assert.deepEqual(roleSpread(high, high), { percent: 0, stronger: null });
+  assert.equal(roleSpread(high, { n: 0, elo: 1000 }), null);
+  const { people } = league([match, { ...match, players: ["B", "A", "D", "C"], a: 2, b: 8 }]);
+  assert.equal(people[0].doubles.spread.percent, 3.2);
+  assert.equal(people[0].doubles.spread.stronger, "Defence");
+  assert.equal(league([match]).people[0].doubles.spread, null);
+});
+
+test("whole Elo is presentation only and small daily changes never show signed zero", () => {
+  assert.equal(wholeElo(1000.45), "1000");
+  assert.equal(wholeElo(1000.5), "1001");
+  assert.equal(wholeElo(999.9), "1000");
+  assert.equal(dailyElo(2.5), "+3");
+  assert.equal(dailyElo(-2.5), "−3");
+  assert.equal(dailyElo(-0.45), "±0");
+  assert.equal(dailyElo(0.1), "±0");
+  assert.equal(formatElo(998.5), "998.5");
+  assert.ok(rankOrder({ elo: 1000.4, w: 1 }, { elo: 1000.1, w: 10 }) < 0);
+});
+
 test("only active doubles positions change", () => {
   const { people, pairs } = league([match]);
   assert.deepEqual(

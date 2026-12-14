@@ -20,7 +20,7 @@ import {
   User,
   ChevronRight,
 } from "lucide-react";
-import { roles, key, formatElo } from "../lib/league.mjs";
+import { roles, key, formatElo, wholeElo } from "../lib/league.mjs";
 import { trend, activity, partnerships, sortPartnerships } from "../lib/trends.mjs";
 import { Dropdown, DropdownSearch } from "./dropdown";
 
@@ -38,7 +38,7 @@ function Spark({ r }) {
     span = Math.max(1, Math.max(...a) - lo);
   return (
     <span className="spark">
-      <b>{formatElo(r.elo)}</b>
+      <b title={formatElo(r.elo) + " Elo"}>{wholeElo(r.elo)}</b>
       <svg viewBox="0 0 62 24" aria-label={"Recent Elo history for " + r.name}>
         <polyline
           fill="none"
@@ -58,6 +58,22 @@ function Spark({ r }) {
   );
 }
 
+export const spreadHelp = "Gap between Attack and Defence Elo as a percentage of their average. The icon shows the higher role.";
+
+export function Spread({ value }) {
+  if (!value) return <span className="muted" title="Play both doubles positions to compare them">—</span>;
+  const { stronger, percent } = value;
+  const label = percent && percent < 0.05 ? "<0.1%" : percent.toFixed(1) + "%";
+  const Icon = stronger === "Attack" ? Swords : Shield;
+  const help = stronger ? stronger + " is higher · " + label + " spread" : "Equal Attack and Defence Elo";
+  return (
+    <span className="role-spread" title={help}>
+      {stronger && <Icon className={stronger === "Attack" ? "red" : "green"} aria-label={stronger + " higher"} />}
+      {label}
+    </span>
+  );
+}
+
 const columns = [
   ["Player", (p) => p.name],
   ["Games", (p) => p.n],
@@ -66,6 +82,7 @@ const columns = [
   ["Defence", (p) => (p.ratings[1].n ? p.ratings[1].elo : null)],
   ["Attack", (p) => (p.ratings[2].n ? p.ratings[2].elo : null)],
   ["Singles", (p) => (p.ratings[0].n ? p.ratings[0].elo : null)],
+  ["Spread", (p) => p.doubles.spread?.percent],
   ["Last played", (p) => p.times.at(-1)],
   ["Last 5", (p) => p.form.slice(-5).filter((s) => s === "W").length],
 ];
@@ -130,6 +147,7 @@ export function Roster({ people, open, Avatar }) {
         {columns.map(([label], i) => (
           <button
             key={label}
+            title={label === "Spread" ? spreadHelp : undefined}
             className={sort === i ? "sorted" : ""}
             onClick={() => choose(i)}
             aria-pressed={sort === i}
@@ -172,6 +190,7 @@ export function Roster({ people, open, Avatar }) {
               <Spark r={p.ratings[i]} />
             </span>
           ))}
+          <span><Spread value={p.doubles.spread} /></span>
           <span>{shortDate(p.times.at(-1))}</span>
           <span className="form">
             {p.form.slice(-5).map((outcome, i) => (

@@ -35,10 +35,12 @@ import {
   examples,
   key,
   formatElo,
+  wholeElo,
+  dailyElo,
   formatWinChance,
 } from "../lib/league.mjs";
 
-import { Roster, Analytics } from "./analytics";
+import { Roster, Analytics, Spread, spreadHelp } from "./analytics";
 import { playerReport } from "../lib/player.mjs";
 import { weeklyRecap } from "../lib/trends.mjs";
 import GameEntry from "./game-entry";
@@ -633,7 +635,7 @@ export default function Dashboard() {
         <LeaderboardTable label={label} playerCount={ranked.length}>
           <thead>
             <tr>
-              {["#", "Player", "Elo", "P", "Win %", "Last 5"].map((h) => (
+              {["#", "Player", "Elo", "P", ...(overall ? ["Spread"] : []), "Win %", "Last 5"].map((h) => (
                 <th
                   title={
                     h === "P"
@@ -642,7 +644,7 @@ export default function Dashboard() {
                         ? overall
                           ? "Average of Defence and Attack Elo"
                           : "Elo and today’s change (UK time)"
-                        : undefined
+                        : h === "Spread" ? spreadHelp : undefined
                   }
                   key={h}
                 >
@@ -670,20 +672,20 @@ export default function Dashboard() {
                   </button>
                 </td>
                 <td>
-                  <strong>{formatElo(r.elo)}</strong>
+                  <strong title={formatElo(r.elo) + " Elo"}>{wholeElo(r.elo)}</strong>
                   {r.today !== null && (
                     <small
-                      title="Today's Elo change · UK time"
+                      title={formatElo(r.today) + " Elo today · UK time"}
                       className={
-                        r.today > 0 ? "green" : r.today < 0 ? "red" : "muted"
+                        Math.abs(r.today) < 0.5 ? "muted" : r.today > 0 ? "green" : "red"
                       }
                     >
-                      {r.today > 0 ? "+" : r.today === 0 ? "±" : ""}
-                      {formatElo(r.today)}
+                      {dailyElo(r.today)}
                     </small>
                   )}
                 </td>
                 <td>{r.n}</td>
+                {overall && <td><Spread value={r.spread} /></td>}
                 <td>{pct(r)}</td>
                 <td>
                   <div className="form">
@@ -1147,6 +1149,11 @@ export default function Dashboard() {
                 Singles, doubles defence and doubles attack each start at 1,000.
                 In doubles the average of the two active roles determines each
                 team’s chance of winning.
+              </p>
+              <p>
+                Spread measures the gap between Attack and Defence Elo as a
+                percentage of their average. The shield marks higher Defence
+                and the swords mark higher Attack. A dash means one role is unplayed.
               </p>
               <p>
                 Each player gains or loses 32 × the winners’ predicted loss
