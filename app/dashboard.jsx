@@ -22,14 +22,32 @@ import {
   Activity,
   LockKeyhole,
   LogOut,
+  ListFilter,
+  StickyNote,
+  Scale,
 } from "lucide-react";
-import { roles, rankOrder, league, examples, key } from "../lib/league.mjs";
+import {
+  roles,
+  rankOrder,
+  league,
+  examples,
+  key,
+  formatElo,
+  formatWinChance,
+} from "../lib/league.mjs";
 
 import { Roster, Analytics } from "./analytics";
 import { playerReport } from "../lib/player.mjs";
-import GameEntry, { MemberName } from "./game-entry";
-const tabs = ["Rankings", "Games", "Players", "Stats", "Admin"];
-const icons = [Medal, History, Users, ChartNoAxesCombined, ShieldCheck];
+import GameEntry from "./game-entry";
+import AdminPanel from "./admin";
+import { Dropdown } from "./dropdown";
+import { GameNote } from "./game-note";
+import MatchupLab from "./matchup";
+const matchupTab = 4;
+const adminTab = 5;
+const tabs = ["Rankings", "Games", "Players", "Stats", "Matchups", "Admin"];
+const gameFormats = ["All games", "Singles", "Doubles"].map((label) => ({ value: label, label }));
+const icons = [Medal, History, Users, ChartNoAxesCombined, Scale, ShieldCheck];
 const pct = (p) => (p.n ? Math.round((100 * p.w) / p.n) + "%" : "–");
 const date = (t) =>
   new Date(t).toLocaleString("en-GB", {
@@ -51,7 +69,7 @@ function Avatar({ name }) {
     </span>
   );
 }
-function Modal({ title, close, children, player }) {
+function Modal({ title, close, children, player, game }) {
   const ref = useRef();
   useEffect(() => {
     const el = ref.current;
@@ -65,9 +83,11 @@ function Modal({ title, close, children, player }) {
       className={
         player
           ? "player-sheet"
-          : title === "Log game"
-            ? "game-sheet"
-            : undefined
+          : game
+            ? "player-sheet match-sheet"
+            : title === "Log game"
+              ? "game-sheet"
+              : undefined
       }
       onCancel={close}
       onClick={(e) => {
@@ -91,6 +111,21 @@ function Modal({ title, close, children, player }) {
                 </small>
               </div>
             </div>
+          ) : game ? (
+            <div className="identity">
+              <span className="avatar" aria-hidden="true">
+                {game.players.length === 4 ? <Users /> : <User />}
+              </span>
+              <div>
+                <h2>{title}</h2>
+                <small>
+                  {game.players.length === 4 ? "Doubles" : "Singles"} ·{" "}
+                  <time dateTime={new Date(game.played).toISOString()}>
+                    {date(game.played)}
+                  </time>
+                </small>
+              </div>
+            </div>
           ) : (
             <h2>{title}</h2>
           )}
@@ -103,13 +138,123 @@ function Modal({ title, close, children, player }) {
     </dialog>
   );
 }
+function GameDetails({ game }) {
+  const size = game.players.length / 2;
+  const aWon = game.a > game.b;
+  const chance = [game.winChanceA, 1 - game.winChanceA];
+  const margin = Math.abs(game.a - game.b);
+  let result = game.upset === 0.5 ? "Even matchup" : "Favourite won";
+  if (game.upset < 0.5) result = "Upset";
+  else if (Math.min(game.a, game.b) === 0) result = "Clean sheet";
+  else if (margin === 1) result = "One-goal game";
+  return (
+    <div className="personal match-details">
+      <div className="match-scoreboard">
+        {[game.a, game.b].map((score, side) => {
+          const won = side === 0 ? aWon : !aWon;
+          return (
+            <div
+              className={won ? "match-side is-winner" : "match-side"}
+              key={side}
+            >
+              <div className="match-side-label">
+                <span>Team {side === 0 ? "A" : "B"}</span>
+                {won && (
+                  <span className="match-winner">
+                    <Trophy aria-hidden="true" /> Winner
+                  </span>
+                )}
+              </div>
+              <strong className="match-score">{score}</strong>
+              <ul className="match-lineup">
+                {game.players
+                  .slice(side * size, (side + 1) * size)
+                  .map((name, i) => (
+                    <li key={name}>
+                      <span aria-hidden="true"><Avatar name={name} /></span>
+                      <span>
+                        <b>{name}</b>
+                        {size === 2 && <small>{roles[1 + i]}</small>}
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+              <div className="match-rating">
+                <span>{formatElo(game.preMatchElo[side])} pre-match Elo</span>
+                <b className={won ? "green" : "red"}>
+                  {won ? "+" : "−"}{formatElo(game.delta)} Elo
+                  {size === 2 ? " each" : ""}
+                </b>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="split match-odds">
+        <h3>Pre-match win probability</h3>
+        <div>
+          <span>Team A <b>{formatWinChance(chance[0])}</b></span>
+          <span>Team B <b>{formatWinChance(chance[1])}</b></span>
+        </div>
+        <div className="ratio" aria-hidden="true">
+          <i style={{ width: `${chance[0] * 100}%` }} />
+        </div>
+        <small>
+          {size === 2
+            ? "Uses each pair’s average pre-match Elo across attack and defence."
+            : "Uses each player’s pre-match singles Elo."}
+        </small>
+      </div>
+      <div className="personal-strip match-facts">
+        <div>
+          <small>Total goals</small>
+          <b>{game.a + game.b}</b>
+        </div>
+        <div>
+          <small>Winning margin</small>
+          <b>{margin}</b>
+        </div>
+        <div>
+          <small>Result</small>
+          <b>{result}</b>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MyProfile({ displayName, save, busy }) {
+  const [name, setName] = useState(displayName);
+  return (
+    <form className="my-profile" onSubmit={(event) => {
+      event.preventDefault();
+      save({ action: "profile-name", name });
+    }}>
+      <label>
+        Display name
+        <input value={name} maxLength={32} required onChange={(event) => setName(event.target.value)} />
+      </label>
+      <p>Your display name appears in the roster, standings and past results.</p>
+      <button className="primary" disabled={busy || !name.trim() || name.trim() === displayName}>
+        {busy ? "Saving…" : "Save display name"}
+      </button>
+    </form>
+  );
+}
+const winDifference = new Intl.NumberFormat("en-GB", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+  signDisplay: "exceptZero",
+});
+
 function Profile({ p, matches }) {
-  const { recent, teammate, rival, streak, firstWon, closeWins, closeLosses } =
+  const { recent, teammate, rival, streak, firstWon, closeWins, closeLosses, form } =
     playerReport(p.name, matches);
   const defence = p.ratings[1].n,
     attack = p.ratings[2].n,
     doubles = attack + defence;
   const share = doubles ? Math.round((100 * defence) / doubles) : 0;
+  const versusExpected = form.actual - form.expected;
   return (
     <div className="personal">
       <div className="personal-strip">
@@ -138,6 +283,23 @@ function Profile({ p, matches }) {
             {p.gf} / {p.ga}
           </b>
         </div>
+      </div>
+      <div className="profile-form-stats">
+        <div className="profile-form-heading">
+          <h3><Activity aria-hidden="true" /> Form vs Expectations</h3>
+          <small>Last {form.games} {form.games === 1 ? "game" : "games"}</small>
+        </div>
+        <dl>
+          <div><dt>Actual wins</dt><dd>{form.actual}</dd></div>
+          <div><dt>Expected wins</dt><dd>{form.expected.toFixed(1)}</dd></div>
+          <div>
+            <dt>Wins vs expected</dt>
+            <dd className={Math.abs(versusExpected) < 0.05 ? "muted" : versusExpected > 0 ? "green" : "red"}>
+              {winDifference.format(versusExpected)}
+            </dd>
+          </div>
+        </dl>
+        <p>Expected wins add up your side’s Elo win chances before each game.</p>
       </div>
       <div className="wash-summary">
         <span>
@@ -202,7 +364,7 @@ function Profile({ p, matches }) {
           <div>
             <b className={g.delta > 0 ? "green" : "red"}>
               {g.delta > 0 ? "+" : ""}
-              {g.delta} Elo
+              {formatElo(g.delta)} Elo
             </b>
             <small>
               {new Date(g.played).toLocaleDateString("en-GB", {
@@ -218,6 +380,7 @@ function Profile({ p, matches }) {
 }
 export default function Dashboard() {
   const [data, set] = useState(null),
+    [guestView, setGuestView] = useState(false),
     [tab, go] = useState(0),
     [role, choose] = useState(3),
     [modal, open] = useState(null),
@@ -236,9 +399,9 @@ export default function Dashboard() {
       if (n === seq.current) {
         set(body);
         if (body.status !== "approved") {
-          open(null);
-          go(0);
+          open((current) => current === "log" ? null : current);
         }
+        if (!body.admin) go((current) => current === adminTab ? 0 : current);
         err("");
         return body.status;
       }
@@ -273,7 +436,7 @@ export default function Dashboard() {
         }
         throw Error();
       }
-      open(null);
+      if (body.action !== "game-note") open(null);
       if (body.players) {
         go(0);
         choose(body.players.length === 2 ? 0 : 1);
@@ -287,11 +450,12 @@ export default function Dashboard() {
       spin(false);
     }
   }
-  const demo = sample && data?.games?.length === 0;
+  const member = data?.status === "approved" && !guestView;
+  const demo = guestView || (member && sample && data.games.length === 0);
   const [now] = useState(() => Date.now());
   const { people, matches, pairs } = useMemo(
-    () => league(demo ? examples(now) : data?.games || []),
-    [demo, data, now],
+    () => league(demo ? examples(now) : member ? data.games : []),
+    [demo, member, data, now],
   );
 
   const selected = matches.filter((g) => g.players.length === (role ? 4 : 2));
@@ -391,7 +555,7 @@ export default function Dashboard() {
                   </button>
                 </td>
                 <td>
-                  <strong>{r.elo}</strong>
+                  <strong>{formatElo(r.elo)}</strong>
                   {r.today !== null && (
                     <small
                       title="Today's Elo change · UK time"
@@ -400,7 +564,7 @@ export default function Dashboard() {
                       }
                     >
                       {r.today > 0 ? "+" : r.today === 0 ? "±" : ""}
-                      {r.today}
+                      {formatElo(r.today)}
                     </small>
                   )}
                 </td>
@@ -452,7 +616,7 @@ export default function Dashboard() {
     </button>
   );
   const alert = error && <p role="alert">{error}</p>;
-  if (data?.status !== "approved") {
+  if (!data || (!member && !guestView)) {
     const s = data?.status;
     return (
       <main className={data?.config ? "entry multi" : "entry"}>
@@ -480,9 +644,9 @@ export default function Dashboard() {
                   ? "Your request is waiting for admin approval. Come back here to check your access."
                   : s === "declined"
                     ? "Contact the league admin to review your access."
-                    : s === "guest" && data.config
-                      ? "Use the email linked to your league membership."
-                      : "Pair up, log your games and chase the top spot in attack or defence."}
+                    : s === "guest"
+                      ? "Sign in or create an account to request access to the league."
+                      : "Request access to view league results after an admin approves your account."}
             </p>
             {s === "guest" && <Login config={data.config} refresh={refresh} />}
             {s === "new" && (
@@ -509,8 +673,16 @@ export default function Dashboard() {
               </p>
             )}
             {alert}
+            {s && (
+              <button
+                className="guest-link"
+                onClick={() => setGuestView(true)}
+              >
+                Continue as a guest
+              </button>
+            )}
             <small>
-              <LockKeyhole /> Only approved members can see league data.
+              <LockKeyhole /> Only approved members can view real league results.
             </small>
           </section>
         </article>
@@ -541,6 +713,12 @@ export default function Dashboard() {
                 <b>{x}</b>
               </div>
             ))}
+            {g.note && (
+              <span className="game-note-preview">
+                <StickyNote aria-hidden="true" />
+                <span>{g.note}</span>
+              </span>
+            )}
           </button>
         );
       })
@@ -583,7 +761,7 @@ export default function Dashboard() {
         holders.length
           ? { name: holders.map((r) => r.name).join(", "), peak }
           : null,
-        (r) => r.peak,
+        (r) => formatElo(r.peak),
       ];
     }),
   ];
@@ -597,33 +775,58 @@ export default function Dashboard() {
         <div className="wrap">
           {brand}
           <nav>
-            {tabs.slice(0, data.admin ? 5 : 4).map((t, i) => {
+            {tabs.slice(0, member && data.admin ? tabs.length : adminTab).map((t, i) => {
               const Icon = icons[i];
               return (
                 <button
                   key={t}
+                  aria-label={i === matchupTab ? "Matchup Lab" : undefined}
                   className={tab === i ? "active" : ""}
                   onClick={() => change(i)}
                 >
                   <Icon />
                   {t}
-                  {i === 4 &&
+                  {i === adminTab &&
                     data.members.some((m) => m.status === "pending") &&
                     " •"}
                 </button>
               );
             })}
           </nav>
-          {action}
-          <a
-            className="logout"
-            title={"Sign out " + data.email}
-            href={data.external ? "/" : "/signout-with-chatgpt?return_to=%2F"}
-            onClick={data.external ? logout : undefined}
-            target="_top"
-          >
-            <LogOut />
-          </a>
+          {member ? (
+            action
+          ) : (
+            <button
+              className="primary"
+              onClick={() => {
+                change(0);
+                open(null);
+                setGuestView(false);
+              }}
+            >
+              {data.status === "guest"
+                ? "Sign in"
+                : data.status === "approved"
+                  ? "View league"
+                  : "Membership"}
+            </button>
+          )}
+          {member && (
+            <div className="account-actions">
+              <button type="button" className="account-profile" title="My profile" aria-label="My profile" onClick={() => open("my-profile")}>
+                <User aria-hidden="true" />
+              </button>
+              <a
+                className="logout"
+                title={"Sign out " + data.email}
+                href={data.external ? "/" : "/signout-with-chatgpt?return_to=%2F"}
+                onClick={data.external ? logout : undefined}
+                target="_top"
+              >
+                <LogOut />
+              </a>
+            </div>
+          )}
         </div>
       </header>
       <main className="wrap">
@@ -631,7 +834,7 @@ export default function Dashboard() {
 
         <div className="toolbar">
           <div className="title">
-            <h1>{tab === 0 ? "Leaderboards" : tabs[tab]}</h1>
+            <h1>{tab === 0 ? "Leaderboards" : tab === matchupTab ? "Matchup Lab" : tabs[tab]}</h1>
             {!tab && (
               <button
                 title="How Elo works"
@@ -642,7 +845,8 @@ export default function Dashboard() {
               </button>
             )}
           </div>
-          {!data.games.length && tab !== 4 && (
+          {guestView && <span className="sample">Sample data</span>}
+          {member && !data.games.length && tab !== adminTab && (
             <button
               className="sample"
               title={demo ? "Hide sample data" : "Show sample data"}
@@ -773,11 +977,13 @@ export default function Dashboard() {
                 value={search}
                 onChange={(e) => find(e.target.value)}
               />
-              <select value={mode} onChange={(e) => filter(e.target.value)}>
-                {["All games", "Singles", "Doubles"].map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </select>
+              <Dropdown
+                label="Game format"
+                value={mode}
+                onChange={filter}
+                options={gameFormats}
+                icon={ListFilter}
+              />
             </div>
             {results(games)}
           </article>
@@ -794,120 +1000,37 @@ export default function Dashboard() {
             open={open}
           />
         )}
-        {tab === 4 && data.admin && (
-          <article>
-            <section>
-              <h2>League access</h2>
-              <p>
-                Signed in as {data.email}. Share the site link for colleagues to
-                request access. Set a unique display name for each approved
-                member, including yourself, to make them available in Log game.
-                Use the same spelling as any existing results. Names lock after
-                the first game.
-              </p>
-              <button
-                className="primary"
-                onClick={async (e) => {
-                  const el = e.currentTarget;
-                  try {
-                    await navigator.clipboard.writeText(location.origin);
-                    el.textContent = "Link copied";
-                  } catch {
-                    window.prompt("Copy this link", location.origin);
-                  }
-                }}
-              >
-                Copy join link
-              </button>
-              {["pending", "approved", "declined"].map((s) => (
-                <div key={s}>
-                  <h3>
-                    {
-                      {
-                        pending: "Join requests",
-                        approved: "Members",
-                        declined: "Declined or removed",
-                      }[s]
-                    }
-                  </h3>
-                  {!data.members.some((m) => m.status === s) && <p>None</p>}
-                  {data.members
-                    .filter((m) => m.status === s)
-                    .map((m) => (
-                      <div className="row line" key={m.email}>
-                        <div className="member-info">
-                          {m.email}
-                          {m.email === data.email && " (you)"}
-                          {s === "approved" && (
-                            <MemberName
-                              member={m}
-                              save={save}
-                              busy={busy}
-                              locked={
-                                !!m.name &&
-                                data.games.some((g) =>
-                                  g.players.includes(m.name),
-                                )
-                              }
-                            />
-                          )}
-                        </div>
-                        {m.email !== data.email && (
-                          <div className="row">
-                            {["approved", "declined"]
-                              .filter((v) => v !== s)
-                              .map((v) => (
-                                <button
-                                  className={v === "approved" ? "green" : "red"}
-                                  disabled={busy}
-                                  key={v}
-                                  onClick={() => {
-                                    if (
-                                      confirm(
-                                        (v === "approved" ? "Grant" : "Deny") +
-                                          " league access for " +
-                                          m.email +
-                                          "?",
-                                      )
-                                    )
-                                      save({
-                                        action: "membership",
-                                        email: m.email,
-                                        status: v,
-                                      });
-                                  }}
-                                >
-                                  {v === "approved"
-                                    ? "Approve"
-                                    : s === "pending"
-                                      ? "Decline"
-                                      : "Remove"}
-                                </button>
-                              ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                </div>
-              ))}
-            </section>
-          </article>
+        {tab === matchupTab && (
+          <MatchupLab
+            key={demo ? "sample" : "league"}
+            names={demo ? people.map((player) => player.name) : data.roster ?? []}
+            people={people}
+          />
+        )}
+        {tab === adminTab && member && data.admin && (
+          <AdminPanel data={data} save={save} busy={busy} />
         )}
       </main>
       {modal && (
         <Modal
           player={profile}
+          game={detail}
           title={
             modal === "log"
               ? "Log game"
               : modal === "info"
                 ? "How Elo works"
-                : profile?.name || "Game details"
+                : modal === "my-profile"
+                  ? "My profile"
+                  : profile?.name || "Game details"
           }
           close={() => open(null)}
         >
           {alert}
-          {modal === "log" && (
+          {member && modal === "my-profile" && (
+            <MyProfile displayName={data.displayName ?? ""} save={save} busy={busy} />
+          )}
+          {member && modal === "log" && (
             <GameEntry
               roster={data.roster || []}
               Avatar={Avatar}
@@ -917,7 +1040,7 @@ export default function Dashboard() {
                 data.admin
                   ? () => {
                       open(null);
-                      change(4);
+                      change(adminTab);
                     }
                   : null
               }
@@ -932,8 +1055,8 @@ export default function Dashboard() {
               </p>
               <p>
                 Each player gains or loses 32 × the winners’ predicted loss
-                probability, rounded to at least one point. The margin doesn’t
-                affect Elo.
+                probability, rounded to one decimal place with a minimum of one
+                point. The margin doesn’t affect Elo.
               </p>
               <p>
                 Changes show today’s net Elo in this role since midnight UK
@@ -946,33 +1069,11 @@ export default function Dashboard() {
           {profile && <Profile p={profile} matches={matches} />}
           {detail && (
             <>
-              <p>
-                {date(detail.played)} ·{" "}
-                {detail.players.length === 4 ? "Doubles" : "Singles"}
-              </p>
-              {detail.players.map((n, i) => {
-                const a = i < detail.players.length / 2;
-                return (
-                  <div key={n} className="row line">
-                    <div>
-                      {n}
-                      <small>
-                        {detail.players.length === 2
-                          ? "Singles"
-                          : roles[1 + (i % 2)]}{" "}
-                        · Team {a ? "A" : "B"} · {a ? detail.a : detail.b} goals
-                      </small>
-                    </div>
-                    <b>
-                      {(a === detail.a > detail.b ? "+" : "−") + detail.delta}{" "}
-                      Elo
-                    </b>
-                  </div>
-                );
-              })}
-              {!demo && (data.admin || detail.mine) && (
+              <GameDetails game={detail} />
+              <GameNote key={detail.id} game={detail} editable={member && !demo && (data.admin || detail.mine)} save={save} busy={busy} />
+              {member && !demo && (data.admin || detail.mine) && (
                 <button
-                  className="red wide"
+                  className="red match-delete"
                   disabled={busy}
                   onClick={() => {
                     if (

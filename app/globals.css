@@ -1403,3 +1403,262 @@ p {
   opacity: 0.65;
   cursor: wait;
 }
+.guest-link {
+  display: block;
+  width: 100%;
+  padding: 9px;
+  margin: 0 0 10px;
+  border: 0;
+  background: none;
+  color: var(--jade);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.match-sheet .identity .avatar svg {
+  width: 23px;
+  height: 23px;
+}
+.match-sheet [role="alert"] {
+  margin: 14px 20px 0;
+}
+.match-details {
+  padding-top: 16px;
+  padding-bottom: 14px;
+}
+.match-scoreboard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.match-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #f8f5ef;
+}
+.match-side.is-winner {
+  border-color: #a3c8b4;
+  background: #e9f3e9;
+}
+.match-side-label,
+.match-rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px 8px;
+  font-size: 0.78rem;
+  color: var(--dim);
+}
+.match-side-label {
+  font-weight: 750;
+}
+.match-winner {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--jade);
+}
+.match-winner svg {
+  width: 13px;
+  height: 13px;
+}
+.match-score {
+  font: italic 700 clamp(3.25rem, 11vw, 4.75rem)/0.94 var(--head);
+  margin: 3px 0 12px;
+}
+.is-winner .match-score {
+  color: var(--jade);
+}
+.match-lineup {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 11px;
+}
+.match-lineup li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.18;
+}
+.match-lineup .avatar {
+  width: 26px;
+  height: 26px;
+  font-size: 0.66rem;
+}
+.match-lineup b {
+  font-size: 0.88rem;
+}
+.match-lineup small {
+  margin-top: 2px;
+}
+.match-rating {
+  padding-top: 8px;
+  margin-top: auto;
+  border-top: 1px solid #bdc9bd;
+}
+.match-odds h3 {
+  margin: 0 0 7px;
+}
+.match-odds b {
+  font-size: 1.05rem;
+}
+.match-odds .ratio {
+  height: 9px;
+  margin: 5px 0 7px;
+}
+.match-facts {
+  border: 0;
+  padding-bottom: 0;
+}
+.match-delete {
+  margin: 0 20px 16px auto;
+  padding: 6px 0;
+  font-size: 0.85rem;
+}
+.account-actions,
+.game-note-heading,
+.game-note-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.account-profile {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #ffffff16;
+  color: #e2ede6;
+}
+.account-profile:hover,
+.account-profile:focus-visible {
+  background: #ffffff2c;
+  color: white;
+  filter: none;
+}
+.my-profile p {
+  margin: 8px 0 15px;
+  color: var(--dim);
+  font-size: 0.9rem;
+}
+.game-note-field {
+  margin: 13px 0 0;
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+.game-note-field > span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.game-note-field textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  padding: 8px 10px;
+  margin: 4px 0;
+  border: 1px solid #c8d8cf;
+  border-radius: 8px;
+  background: #fffefa;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.game-note-field textarea:focus-visible {
+  outline: 2px solid var(--jade);
+  outline-offset: 1px;
+}
+.game-note-field small {
+  justify-content: end;
+  color: var(--dim);
+}
+.game-note-preview {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: start;
+  gap: 7px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #edf4ed;
+  color: #315f52;
+  font-size: 0.85rem;
+  font-weight: 560;
+}
+.game-note-preview svg {
+  width: 15px;
+  height: 15px;
+}
+.game-note-preview span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.game-note-card {
+  margin: 0 20px 13px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #eef5ee;
+}
+.game-note-card .game-note-field {
+  margin-top: 0;
+}
+.game-note-heading {
+  justify-content: space-between;
+}
+.game-note-heading h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.96rem;
+}
+.game-note-heading h3 svg {
+  width: 16px;
+  height: 16px;
+  color: var(--jade);
+}
+.game-note-card p {
+  margin-top: 7px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.game-note-actions {
+  justify-content: end;
+  margin-top: 6px;
+}
+.game-note-heading button,
+.game-note-actions button:not(.primary) {
+  color: var(--jade);
+  font-size: 0.85rem;
+}
+@media (max-width: 425px) {
+  .account-actions {
+    gap: 6px;
+  }
+  .game-note-card {
+    margin-inline: 14px;
+  }
+  .match-details {
+    padding-inline: 14px;
+  }
+  .match-side {
+    padding: 9px;
+  }
+  .match-lineup {
+    gap: 7px;
+  }
+}

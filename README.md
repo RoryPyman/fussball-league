@@ -1,6 +1,6 @@
 ﻿# Fußball League
 
-Private table football standings with a public sign-in page. Built with React, Vinext, Cloudflare Workers and D1 on OpenAI Sites.
+Private table football standings with a sample-only guest view. Built with React, Vinext, Cloudflare Workers and D1 on OpenAI Sites.
 
 ## Development
 
@@ -58,17 +58,17 @@ Identity tests can be run with `node --test identity.test.mjs league.test.mjs`.
 
 ## Deployment
 
-Use OpenAI Sites with a fresh project ID in .openai/hosting.json, D1 binding DB, ADMIN_EMAIL set to the owner's ChatGPT email and optionally INVITED_EMAIL for a pre-approved address. Never set LOCAL_PREVIEW in production. Requires the Sites identity gateway which supplies trusted visitor identity. Do not expose the Worker directly. GitHub hosts the source only.
+Use OpenAI Sites with a fresh project ID in .openai/hosting.json, D1 binding DB and ADMIN_EMAIL set to the owner's ChatGPT email. Never set LOCAL_PREVIEW in production. Requires the Sites identity gateway which supplies trusted visitor identity. Do not expose the Worker directly. GitHub hosts the source only.
 
 ## Optional sign-in methods
 
-ChatGPT sign-in works independently. For email/password and Google sign-in, register a Firebase web app, enable both providers in Firebase Authentication and add the live site hostname to Authorized domains. Set FIREBASE_PROJECT_ID, FIREBASE_APP_ID and FIREBASE_API_KEY from the public web app configuration in the Sites environment. These values are delivered to browsers. Never use a service account key here. Leave all three unset for ChatGPT only.
+ChatGPT sign-in works independently. For email/password sign-in, register a Firebase web app, enable the Email/Password provider and require an 8-character minimum password in Firebase Authentication. Set FIREBASE_PROJECT_ID, FIREBASE_APP_ID and FIREBASE_API_KEY from the public web app configuration in the Sites environment. These values are delivered to browsers. Never use a service account key here. Leave all three unset for ChatGPT only. To offer Google sign-in, enable the Google provider, add the live site hostname to Firebase Authorized domains and set FIREBASE_GOOGLE_SIGN_IN to `true`.
 
 Membership and admin rights follow the verified email address. New addresses still require approval. New games use a shared author identifier across sign-in methods. For older games, use the original ChatGPT account or ask an admin to delete the result. Run `node --test identity.test.mjs league.test.mjs` for the local checks.
 
 ## League rules
 
-Sign in, request access and revisit the same URL after approval. Admins manage requests and can remove members. On the Admin page, assign a unique display name to each approved account, including the owner. Use the exact spelling from any earlier matches. Names lock on first use. Removing a member hides them from score entry without changing historical results. The sample roster is never eligible for match entry. Every approved member can log a match and delete their own results. Admins can delete any result. Correct errors by deleting and re-entering with the original time.
+Guests can browse sample data. To view league results, sign in, request access and revisit the same URL after approval. On the Admin page, approve requests, manage admin roles and edit member profiles. Use **Link existing player** to connect a pending or approved account to an unclaimed name from historical results. Renaming a player preserves their history through aliases. A changed league email requires sign-in with that verified address. Manage the owner's sign-in email through the `ADMIN_EMAIL` setting. Removing a member hides them from score entry without changing historical results. The sample roster is never eligible for match entry. Every approved member can log a match and delete their own results. Admins can delete any result. Correct errors by deleting and re-entering with the original time.
 
 The sample league only appears when there are no results. Rankings replay chronologically, breaking time ties by insertion order. Singles, defence and attack each start at 1000. Doubles use the arithmetic mean of the active ratings. With winner probability P from the standard 400-point logistic formula, each winner gains max(1, round(32 × (1 − P))) and each loser loses the same amount. Singles and doubles end at eight goals. The losing side scores zero to seven. Score margins count towards goal statistics only. Partnerships are ordered defence then attack.
 
