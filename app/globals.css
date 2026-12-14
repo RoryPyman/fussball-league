@@ -282,6 +282,9 @@ dialog {
   --color: #2b5367;
   --wash: #edf5f8;
 }
+.board.overall {
+  grid-column: 1 / -1;
+}
 .banner {
   height: 66px;
   color: white;
@@ -868,7 +871,7 @@ p {
     background: var(--jade);
     color: white;
   }
-  .positions .current:nth-child(2) {
+  .positions .current:nth-child(3) {
     background: var(--red);
   }
   .boards th:last-child,

@@ -2,15 +2,57 @@
 
 Private table football standings with a sample-only guest view. Built with React, Vinext, Cloudflare Workers and D1 on OpenAI Sites.
 
-## Running locally
+## Development
 
-Use Node 22.15+ and npm. Run `npm ci` and `npm run build`. Apply each SQL file in drizzle in ascending order using the following command, replacing the path for each file.
+### Prerequisites
 
+- Node.js 22.15 or later
+- npm
+
+### Install and initialize the local database
+
+Install the locked dependencies and build once to generate the local Wrangler configuration:
+
+```sh
+npm ci
+npm run build
 ```
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_games.sql
+
+Apply the SQL migrations to the local D1 database in filename order. This creates the tables in `.wrangler/state`; the database is local to this checkout.
+
+```sh
+for file in drizzle/*.sql; do
+  node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js \
+    d1 execute DB --local --config dist/server/wrangler.json \
+    --persist-to .wrangler/state --file "$file"
+done
 ```
 
-For a loopback-only preview put LOCAL_PREVIEW=true and ADMIN_EMAIL=owner@example.test on separate lines in .dev.vars. Run `npm run dev`. Run `node --test league.test.mjs` for rating tests.
+### Start the development server
+
+Create a `.dev.vars` file in the repository root with loopback-only preview credentials:
+
+```dotenv
+LOCAL_PREVIEW=true
+ADMIN_EMAIL=owner@example.test
+```
+
+The local preview uses this example email and does not require an external sign-in provider. `LOCAL_PREVIEW` is accepted only for requests to `localhost` or `127.0.0.1`; never set it in production.
+
+Start the app:
+
+```sh
+npm run dev
+```
+
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173). The dev server supports hot reloading. Stop it with Ctrl+C.
+
+### Tests and production build
+
+```sh
+node --test *.test.mjs
+npm run build
+```
 
 ## Deployment
 
@@ -30,7 +72,7 @@ The sample league only appears when there are no results. Rankings replay chrono
 
 ## Records and daily changes
 
-Leaderboard changes are the net Elo gained or lost in that specific position since midnight in Europe/London. A blank means no games in that role today. A zero means the changes cancelled out. Match details still show the change from that individual game.
+Leaderboard changes are the net Elo gained or lost since midnight in Europe/London. Overall Doubles averages the changes in Defence and Attack. A blank means no games for that leaderboard today. A zero means the changes cancelled out. Match details still show the change from that individual game.
 
 Time at number one includes elapsed time between games and from the latest result to now. Each role is ranked by Elo, then wins. Players tied on both receive the full interval. The combined doubles column uses the average of attack and defence Elo, including 1000 for any unplayed role, and total doubles wins as the tiebreaker. This comparison does not change the ratings used in games.
 

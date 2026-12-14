@@ -21,6 +21,31 @@ test("only active doubles positions change", () => {
   );
   assert.equal(pairs[0].clean, 1);
 });
+test("overall doubles averages Elo and tracks form in replay order", () => {
+  const games = [
+    { ...match, players: ["B", "A", "C", "D"] },
+    {
+      ...match,
+      players: ["A", "B", "D", "C"],
+      a: 0,
+      b: 8,
+    },
+  ];
+  const { people } = league(games, match.played);
+  const a = people.find((p) => p.name === "A");
+  assert.deepEqual(a.ratings.slice(1).map((r) => r.elo), [984, 1016]);
+  assert.equal(a.doubles.elo, 1000);
+  assert.equal(a.doubles.n, 2);
+  assert.equal(a.doubles.w, 1);
+  assert.deepEqual(a.doubles.form, ["W", "L"]);
+  assert.equal(a.doubles.today, 0);
+
+  const first = league(games.slice(0, 1), match.played).people.find((p) => p.name === "A");
+  assert.equal(first.doubles.elo, 1008);
+  assert.equal(first.doubles.today, 8);
+  const past = league(games, 86_400_000).people.find((p) => p.name === "A");
+  assert.equal(past.doubles.today, null);
+});
 test("upset pays more and replay is deterministic", () => {
   const win = { ...match, players: ["A", "C"] };
   const lose = { ...win, a: 0, b: 8 };
