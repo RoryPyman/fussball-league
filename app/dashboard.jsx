@@ -25,6 +25,8 @@ import {
   ListFilter,
   StickyNote,
   Scale,
+  CalendarDays,
+  Zap,
 } from "lucide-react";
 import {
   roles,
@@ -38,6 +40,7 @@ import {
 
 import { Roster, Analytics } from "./analytics";
 import { playerReport } from "../lib/player.mjs";
+import { weeklyRecap } from "../lib/trends.mjs";
 import GameEntry from "./game-entry";
 import AdminPanel from "./admin";
 import { Dropdown } from "./dropdown";
@@ -434,6 +437,82 @@ function LeaderboardTable({ label, playerCount, children }) {
   );
 }
 
+function WeeklyRecap({ recap, open }) {
+  const [copyStatus, setCopyStatus] = useState("");
+  const { games, goals, upset, gain, partnership } = recap;
+  const summary = `${games} ${games === 1 ? "game" : "games"} · ${goals} ${goals === 1 ? "goal" : "goals"}`;
+  const highlights = [];
+
+  if (upset) {
+    const size = upset.players.length / 2;
+    const a = upset.players.slice(0, size).join(" & ");
+    const b = upset.players.slice(size).join(" & ");
+    const result = upset.a > upset.b ? `${a} beat ${b} ${upset.a}–${upset.b}` : `${b} beat ${a} ${upset.b}–${upset.a}`;
+    highlights.push({
+      Icon: Zap,
+      label: "Biggest upset",
+      detail: result,
+      value: `${formatWinChance(upset.upset)} win chance`,
+      action: () => open(upset),
+    });
+  }
+
+  if (gain) {
+    highlights.push({ Icon: Activity, label: "Biggest Elo gain", detail: `${gain.name} · ${gain.role}`, value: `+${formatElo(gain.elo)} Elo` });
+  }
+  if (partnership) {
+    highlights.push({
+      Icon: Handshake,
+      label: "Most doubles wins as a pair",
+      detail: partnership.names.join(" & "),
+      value: `${partnership.w} ${partnership.w === 1 ? "win" : "wins"}`,
+    });
+  }
+
+  async function copyRecap() {
+    const lines = highlights.map(({ label, detail, value }) => `${label} — ${detail} (${value})`);
+    try {
+      await navigator.clipboard.writeText(["Fußball League weekly recap · Past 7 days", summary, ...lines].join("\n"));
+      setCopyStatus("Copied");
+    } catch {
+      setCopyStatus("Copy unavailable");
+    }
+  }
+
+  return (
+    <article className="weekly-recap">
+      <div className="heading">
+        <CalendarDays aria-hidden="true" />
+        <h2>Weekly recap</h2>
+        {!!games && <button onClick={copyRecap}>Copy recap</button>}
+      </div>
+      {games ? (
+        <>
+          <div className="recap-summary">
+            <b>{summary}</b>
+            <span>Past 7 days</span>
+          </div>
+          <ul className="recap-highlights">
+            {highlights.map(({ Icon, label, detail, value, action }) => (
+              <li key={label}>
+                <Icon aria-hidden="true" />
+                <div>
+                  <span>{label}</span>
+                  {action ? <button onClick={action}>{detail}</button> : <b>{detail}</b>}
+                </div>
+                <strong>{value}</strong>
+              </li>
+            ))}
+          </ul>
+          <p className="recap-status" role="status">{copyStatus}</p>
+        </>
+      ) : (
+        <p className="blank">No games in the past 7 days.</p>
+      )}
+    </article>
+  );
+}
+
 export default function Dashboard() {
   const [data, set] = useState(null),
     [guestView, setGuestView] = useState(false),
@@ -515,7 +594,7 @@ export default function Dashboard() {
   );
 
   const selected = matches.filter((g) => g.players.length === (role ? 4 : 2));
-  const teams = [...pairs].sort((a, b) => b.w - a.w || a.n - b.n);
+  const recap = useMemo(() => weeklyRecap(matches, Date.now()), [matches]);
   const activePlayers = people.filter((p) =>
     role ? p.ratings[1].n + p.ratings[2].n : p.ratings[0].n,
   );
@@ -961,45 +1040,7 @@ export default function Dashboard() {
                 </div>
                 {results(selected.slice(0, 4))}
               </article>
-              {!!role && (
-                <article>
-                  <div className="heading">
-                    <Handshake />
-                    <h2>Top partnerships</h2>
-                    <button
-                      onClick={() => {
-                        change(3);
-                        requestAnimationFrame(() =>
-                          document
-                            .getElementById("partnerships")
-                            ?.scrollIntoView({ block: "center" }),
-                        );
-                      }}
-                    >
-                      Find a pair
-                    </button>
-                  </div>
-                  <div className="duos labels">
-                    <span>Defence</span>
-                    <span>Attack</span>
-                    <span>Wins</span>
-                    <span>Win %</span>
-                  </div>
-                  {teams.slice(0, 5).map((p, i) => (
-                    <div className="duos" key={i}>
-                      <span>{p.names[0]}</span>
-                      <span>{p.names[1]}</span>
-                      <b>{p.w}</b>
-                      <span>{pct(p)}</span>
-                    </div>
-                  ))}
-                  {!teams.length && (
-                    <p className="blank">
-                      Your first doubles result will appear here.
-                    </p>
-                  )}
-                </article>
-              )}
+              <WeeklyRecap recap={recap} open={open} />
             </div>
           </>
         )}
@@ -1028,7 +1069,7 @@ export default function Dashboard() {
           <Analytics
             people={people}
             stats={stats}
-            teams={teams}
+            teams={pairs}
             upset={upset}
             results={results}
             open={open}

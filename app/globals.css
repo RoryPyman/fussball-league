@@ -256,7 +256,7 @@ h2 {
   margin-top: 20px;
 }
 .solo.below {
-  display: block;
+  grid-template-columns: 1fr;
 }
 .positions {
   display: none;
@@ -354,8 +354,7 @@ td {
   text-align: center;
   padding: 8px 4px;
 }
-th,
-.labels {
+th {
   font-size: 0.76rem;
   letter-spacing: 0.065em;
   font-weight: 750;
@@ -503,27 +502,77 @@ em svg {
   width: 21px;
   height: 21px;
 }
-.duos,
-.match {
+.recap-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
   padding: 10px 18px;
-  border-bottom: 1px solid var(--line);
+  background: #eff4e8;
+  color: var(--ink);
+  font-size: 0.89rem;
+}
+.recap-summary span {
+  color: var(--dim);
+}
+.recap-highlights {
+  list-style: none;
+  margin: 0;
+  padding: 0 18px;
+}
+.recap-highlights li {
   display: grid;
-  grid-template-columns: 1fr 1fr 55px 65px;
-  gap: 8px;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
   align-items: center;
+  gap: 9px;
+  padding-block: 9px;
   overflow-wrap: anywhere;
 }
-.duos:not(.labels) {
-  font-size: 0.91rem;
-  font-weight: 610;
+.recap-highlights li + li {
+  border-top: 1px solid var(--line);
 }
-.duos > :nth-child(n + 3) {
-  text-align: center;
+.recap-highlights svg {
+  width: 17px;
+  height: 17px;
+  color: var(--jade);
+}
+.recap-highlights span {
+  display: block;
+  color: var(--dim);
+  font-size: 0.82rem;
+}
+.recap-highlights :is(b, button, strong) {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.recap-highlights button {
+  display: inline;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.recap-highlights strong {
+  color: var(--jade);
+  text-align: right;
+  max-width: 9ch;
+}
+.recap-status {
+  margin: 0;
+  padding: 0 18px;
+  color: var(--jade);
+  font-size: 0.82rem;
+}
+.recap-status:not(:empty) {
+  padding-bottom: 9px;
 }
 .match {
   width: 100%;
   text-align: left;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
   grid-template-columns: 130px 1fr 1fr;
+  overflow-wrap: anywhere;
   font-size: 0.9rem;
   gap: 14px;
   line-height: 1.28;
@@ -562,8 +611,7 @@ em svg {
   background: var(--ink);
   color: var(--lime);
 }
-.match:last-child,
-.duos:last-child {
+.match:last-child {
   border: 0;
 }
 small {
@@ -957,10 +1005,6 @@ p {
   .match b {
     padding: 2px 4px;
   }
-  .duos {
-    grid-template-columns: 1fr 1fr 40px 47px;
-    padding: 10px 12px;
-  }
 }
 @media (max-width: 530px) {
   .boards .avatar,
@@ -1071,9 +1115,6 @@ p {
   }
   .banner {
     height: 49px;
-  }
-  .duos:not(.labels) {
-    font-size: 0.8rem;
   }
 }
 

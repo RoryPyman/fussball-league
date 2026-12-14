@@ -21,7 +21,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { roles, key, formatElo } from "../lib/league.mjs";
-import { trend, activity, partnerships } from "../lib/trends.mjs";
+import { trend, activity, partnerships, sortPartnerships } from "../lib/trends.mjs";
 import { Dropdown, DropdownSearch } from "./dropdown";
 
 const colors = ["#007c65", "#e25027", "#7450cb", "#1775bc", "#b32d73"];
@@ -749,12 +749,21 @@ export function Analytics({ people, stats, teams, upset, results, open }) {
   );
 }
 
+const partnershipColumns = [
+  ["defence", "Defence", true],
+  ["attack", "Attack", true],
+  ["wins", "Wins", false],
+  ["rate", "Win %", false],
+];
+
 function Partnerships({ teams }) {
   const [filters, setFilters] = useState(["", ""]);
   const [all, expand] = useState(false);
+  const [sort, setSort] = useState({ column: "wins", ascending: false });
+  const viewport = useRef(null);
   const [defence, attack] = filters;
   const searching = !!(key(defence) || key(attack));
-  const rows = partnerships(teams, defence, attack);
+  const rows = sortPartnerships(partnerships(teams, defence, attack), sort.column, sort.ascending);
   function setRole(i, value) {
     setFilters(i === 0 ? [value, attack] : [defence, value]);
   }
@@ -796,30 +805,46 @@ function Partnerships({ teams }) {
           );
         })}
       </div>
-      <div className="pair-scroll" key={JSON.stringify(filters)}>
-        <div className="duos labels">
-          <span>Defence</span>
-          <span>Attack</span>
-          <span>Wins</span>
-          <span>Win %</span>
-        </div>
-        {rows.slice(0, searching || all ? undefined : 6).map((p) => (
-          <div className="duos" key={JSON.stringify(p.names)}>
-            {p.names.map((name, i) => (
-              <button
-                key={i}
-                title={"Filter " + (i ? "attack" : "defence") + " by " + name}
-                onClick={() => setRole(i, name)}
-              >
-                {name}
-              </button>
+      <div className="pair-scroll" ref={viewport} key={JSON.stringify(filters)}>
+        <table className="pair-table" aria-label="Doubles partnerships">
+          <thead>
+            <tr>
+              {partnershipColumns.map(([column, label, firstAscending]) => {
+                const active = column === sort.column;
+                const direction = active ? (sort.ascending ? "ascending" : "descending") : undefined;
+                const Icon = active ? (sort.ascending ? ChevronUp : ChevronDown) : ArrowDownUp;
+                return (
+                  <th key={column} scope="col" aria-sort={direction}>
+                    <button onClick={() => {
+                      setSort({ column, ascending: active ? !sort.ascending : firstAscending });
+                      viewport.current.scrollTop = 0;
+                    }}>
+                      {label} <Icon aria-hidden="true" />
+                    </button>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.slice(0, searching || all ? undefined : 6).map((p) => (
+              <tr key={JSON.stringify(p.names)}>
+                {p.names.map((name, i) => (
+                  <td key={i}>
+                    <button
+                      title={"Filter " + (i ? "attack" : "defence") + " by " + name}
+                      onClick={() => setRole(i, name)}
+                    >
+                      {name}
+                    </button>
+                  </td>
+                ))}
+                <td><b>{p.w}/{p.n}</b></td>
+                <td>{percentage(p)}</td>
+              </tr>
             ))}
-            <b>
-              {p.w}/{p.n}
-            </b>
-            <span>{percentage(p)}</span>
-          </div>
-        ))}
+          </tbody>
+        </table>
         {!rows.length && (
           <p className="blank">
             {teams.length
@@ -829,7 +854,7 @@ function Partnerships({ teams }) {
         )}
         {!searching && teams.length > 6 && (
           <button className="more" onClick={() => expand(!all)}>
-            {all ? "Show top six" : "Show all " + teams.length + " pairs"}
+            {all ? "Show six pairs" : "Show all " + teams.length + " pairs"}
             {all ? <ChevronUp /> : <ChevronDown />}
           </button>
         )}

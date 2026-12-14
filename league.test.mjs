@@ -128,7 +128,7 @@ test("player counts sum to the number of seats played", () => {
   );
   assert.equal(total("All"), total("Doubles") + total("Singles"));
 });
-import { partnerships } from "./lib/trends.mjs";
+import { partnerships, sortPartnerships, weeklyRecap } from "./lib/trends.mjs";
 test("singles and doubles end when either side reaches eight", () => {
   for (const players of [["A", "B"], match.players]) {
     for (let a = 0; a <= 10; a++) {
@@ -160,6 +160,51 @@ test("partnership search is directional, partial and case insensitive", () => {
   assert.deepEqual(partnerships(pairs, "pA", ""), pairs.slice(0, 2));
   assert.deepEqual(partnerships(pairs, "pat", "sAM"), [pairs[0]]);
   assert.deepEqual(partnerships(pairs, "Sam", "Jo"), []);
+});
+
+test("partnership sorting supports every column over the full filtered results", () => {
+  const pairs = [
+    { names: ["Pat", "Sam"], w: 3, n: 5 },
+    { names: ["Chris", "Taylor"], w: 1, n: 1 },
+    { names: ["Jo", "Drew"], w: 4, n: 8 },
+  ];
+  const [pat, chris, jo] = pairs;
+  assert.deepEqual(sortPartnerships(pairs), [jo, pat, chris]);
+  assert.deepEqual(sortPartnerships(pairs, "wins", true), [chris, pat, jo]);
+  assert.deepEqual(sortPartnerships(pairs, "defence", true), [chris, jo, pat]);
+  assert.deepEqual(sortPartnerships(pairs, "defence"), [pat, jo, chris]);
+  assert.deepEqual(sortPartnerships(pairs, "attack", true), [jo, pat, chris]);
+  assert.deepEqual(sortPartnerships(pairs, "attack"), [chris, pat, jo]);
+  assert.deepEqual(sortPartnerships(pairs, "rate"), [chris, pat, jo]);
+  assert.deepEqual(sortPartnerships(pairs, "rate", true), [jo, pat, chris]);
+  assert.deepEqual(sortPartnerships(partnerships(pairs, "pAt", ""), "rate"), [pat]);
+  assert.deepEqual(pairs, [pat, chris, jo]);
+});
+
+test("weekly recap counts recent games and uses replay Elo by role", () => {
+  const week = 7 * 24 * 60 * 60 * 1000;
+  const now = week + 1;
+  const prior = { ...match, played: now - week };
+  const upset = { ...match, played: now - 2, a: 0, b: 8 };
+  const repeat = { ...upset, played: now - 1, a: 1 };
+  const singles = { ...match, played: now, players: ["A", "C"], b: 3 };
+  const future = { ...match, played: now + 1 };
+  const { matches } = league([prior, upset, repeat, singles, future], now);
+  const recap = weeklyRecap(matches, now);
+  assert.equal(recap.games, 3);
+  assert.equal(recap.goals, 28);
+  assert.equal(recap.upset.played, upset.played);
+  assert.equal(recap.upset.upset < 0.5, true);
+  assert.deepEqual(recap.partnership, { names: ["C", "D"], w: 2 });
+  const gain = matches.filter((g) => [upset.played, repeat.played].includes(g.played));
+  assert.deepEqual(recap.gain, {
+    name: "C",
+    role: "Defence",
+    elo: Number((gain[0].delta + gain[1].delta).toFixed(1)),
+  });
+  assert.deepEqual(weeklyRecap([matches.at(-1)], now), {
+    games: 0, goals: 0, upset: null, gain: null, partnership: null,
+  });
 });
 import { playerReport } from "./lib/player.mjs";
 import { balanceMatchup, predictMatchup } from "./lib/matchup.mjs";

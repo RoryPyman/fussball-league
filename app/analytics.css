@@ -341,14 +341,6 @@
   color: var(--dim);
   font-weight: 550;
 }
-.pairs .duos {
-  padding: 8px 16px;
-  font-size: 0.87rem;
-  grid-template-columns: 1fr 1fr 54px 56px;
-}
-.pairs .labels {
-  font-size: 0.75rem;
-}
 .more {
   color: var(--jade);
   padding: 11px;
@@ -495,13 +487,6 @@
   .tools h2 {
     font-size: 1.05rem;
   }
-  .pairs .duos {
-    padding-inline: 12px;
-    grid-template-columns: 1fr 1fr 46px 46px;
-  }
-  .pairs .duos:not(.labels) {
-    font-size: 0.83rem;
-  }
   .legend {
     padding-inline: 10px;
   }
@@ -551,9 +536,6 @@
   }
   .surprise span {
     font-size: 0.76rem;
-  }
-  .pairs .duos {
-    gap: 5px;
   }
   .role-filter {
     gap: 10px;
@@ -709,27 +691,81 @@
   overflow: auto;
   scrollbar-width: thin;
 }
-.pair-scroll .labels {
+.pair-table {
+  table-layout: fixed;
+  font-size: 0.87rem;
+}
+.pair-table :is(th, td) {
+  width: 58px;
+  padding: 8px 4px;
+  text-align: center;
+}
+.pair-table :is(th, td):nth-child(-n + 2) {
+  width: auto;
+  padding-inline: 12px 4px;
+  text-align: left;
+  white-space: normal;
+}
+.pair-table th {
   position: sticky;
   top: 0;
+  z-index: 1;
+  letter-spacing: 0;
+  box-shadow: inset 0 -1px var(--line);
 }
-.pair-scroll .duos button {
+.pair-table th button {
+  width: 100%;
+  gap: 3px;
+  font-weight: inherit;
+  text-transform: inherit;
+}
+.pair-table th:nth-child(-n + 2) button,
+.pair-table td button {
   justify-content: start;
   text-align: left;
+}
+.pair-table th svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  opacity: 0.72;
+}
+.pair-table th[aria-sort] {
+  color: var(--jade);
+}
+.pair-table th[aria-sort] svg {
+  opacity: 1;
+}
+.pair-table tbody tr {
+  cursor: default;
+}
+.pair-table td {
+  height: 40px;
+}
+.pair-table td button {
   overflow-wrap: anywhere;
-  min-width: 0;
   font-weight: 620;
 }
-.pair-scroll .duos button:hover {
+.pair-table button:hover {
   color: var(--jade);
 }
 .pair-scroll .more {
   position: sticky;
   bottom: 0;
+  z-index: 1;
   background: #fffefa;
   border-top: 1px solid var(--line);
 }
 @container (max-width:410px) {
+  .pair-table {
+    font-size: 0.83rem;
+  }
+  .pair-table :is(th, td) {
+    width: 52px;
+  }
+  .pair-table :is(th, td):nth-child(-n + 2) {
+    padding-left: 9px;
+  }
   .partner-tools {
     padding: 9px 10px;
     gap: 7px;
