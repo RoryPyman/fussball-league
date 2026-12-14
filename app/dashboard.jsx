@@ -402,10 +402,17 @@ function LeaderboardTable({ label, playerCount, children }) {
     }
 
     fitRows();
-    const observer = new ResizeObserver(fitRows);
+    let frame;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fitRows);
+    });
     observer.observe(table.tHead);
     firstRows.forEach((row) => observer.observe(row));
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [children]);
 
   const table = <table aria-label={label + " Elo rankings"}>{children}</table>;
@@ -413,7 +420,13 @@ function LeaderboardTable({ label, playerCount, children }) {
 
   return (
     <>
-      <div className="board-scroll" ref={viewport} role="region" aria-label={label + " leaderboard"} tabIndex={0}>
+      <div
+        className="board-scroll"
+        ref={viewport}
+        role="region"
+        aria-label={label + " leaderboard"}
+        tabIndex={0}
+      >
         {table}
       </div>
       <div className="board-scroll-note">Scroll to see all {playerCount} players</div>
